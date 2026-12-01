@@ -4,6 +4,9 @@ begin;
 alter table public.inventory_purchases
   add column if not exists stock_added boolean not null default true;
 
+alter table public.inventory_purchases
+  add column if not exists shipping_lines jsonb not null default '[]'::jsonb;
+
 alter table public.inventory_purchase_items
   add column if not exists variant_label text not null default '';
 
@@ -541,6 +544,103 @@ begin
 end;
 $function$;
 
+create or replace function public.record_inventory_purchase_with_shipping(
+  p_request_id uuid,
+  p_purchase_type text,
+  p_description text,
+  p_acquired_on date,
+  p_supplier text,
+  p_items jsonb,
+  p_shipping_lines jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_purchase_id uuid;
+  v_existing_shipping jsonb;
+  v_shipping_lines jsonb := coalesce(p_shipping_lines, '[]'::jsonb);
+begin
+  if not public.is_inventory_admin() then
+    raise exception 'Se requiere una cuenta administradora.';
+  end if;
+  if pg_catalog.jsonb_typeof(v_shipping_lines) <> 'array'
+     or exists (
+       select 1
+       from pg_catalog.jsonb_to_recordset(v_shipping_lines) as shipping(description text, amount numeric)
+       where shipping.description is null
+          or pg_catalog.btrim(shipping.description) = ''
+          or shipping.amount is null
+          or shipping.amount <= 0
+          or shipping.amount <> pg_catalog.trunc(shipping.amount)
+     ) then
+    raise exception 'Los datos de los envíos no son válidos.';
+  end if;
+
+  select p.purchase_id, p.shipping_lines
+    into v_purchase_id, v_existing_shipping
+  from public.inventory_purchases p
+  where p.request_id = p_request_id;
+  if found and v_existing_shipping is distinct from v_shipping_lines then
+    raise exception 'El identificador de solicitud ya fue usado con envíos distintos.';
+  end if;
+
+  v_purchase_id := public.record_inventory_purchase(
+    p_request_id, p_purchase_type, p_description, p_acquired_on, p_supplier, p_items
+  );
+  update public.inventory_purchases
+  set shipping_lines = v_shipping_lines
+  where purchase_id = v_purchase_id;
+  return v_purchase_id;
+end;
+$function$;
+
+create or replace function public.update_inventory_purchase_with_shipping(
+  p_purchase_id uuid,
+  p_description text,
+  p_acquired_on date,
+  p_supplier text,
+  p_add_to_stock boolean,
+  p_items jsonb,
+  p_shipping_lines jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_purchase_id uuid;
+  v_shipping_lines jsonb := coalesce(p_shipping_lines, '[]'::jsonb);
+begin
+  if not public.is_inventory_admin() then
+    raise exception 'Se requiere una cuenta administradora.';
+  end if;
+  if pg_catalog.jsonb_typeof(v_shipping_lines) <> 'array'
+     or exists (
+       select 1
+       from pg_catalog.jsonb_to_recordset(v_shipping_lines) as shipping(description text, amount numeric)
+       where shipping.description is null
+          or pg_catalog.btrim(shipping.description) = ''
+          or shipping.amount is null
+          or shipping.amount <= 0
+          or shipping.amount <> pg_catalog.trunc(shipping.amount)
+     ) then
+    raise exception 'Los datos de los envíos no son válidos.';
+  end if;
+
+  v_purchase_id := public.update_inventory_purchase(
+    p_purchase_id, p_description, p_acquired_on, p_supplier, p_add_to_stock, p_items
+  );
+  update public.inventory_purchases
+  set shipping_lines = v_shipping_lines
+  where purchase_id = v_purchase_id;
+  return v_purchase_id;
+end;
+$function$;
+
 revoke all on function public.record_inventory_purchase(uuid, text, text, date, text, jsonb)
   from public, anon, authenticated;
 revoke all on function public.recalculate_finance_product_cost(text)
@@ -553,6 +653,10 @@ revoke all on function public.update_business_expense(uuid, text, text, numeric,
   from public, anon, authenticated;
 revoke all on function public.delete_business_expense(uuid)
   from public, anon, authenticated;
+revoke all on function public.record_inventory_purchase_with_shipping(uuid, text, text, date, text, jsonb, jsonb)
+  from public, anon, authenticated;
+revoke all on function public.update_inventory_purchase_with_shipping(uuid, text, date, text, boolean, jsonb, jsonb)
+  from public, anon, authenticated;
 grant execute on function public.record_inventory_purchase(uuid, text, text, date, text, jsonb)
   to authenticated;
 grant execute on function public.update_inventory_purchase(uuid, text, date, text, boolean, jsonb)
@@ -562,6 +666,10 @@ grant execute on function public.delete_inventory_purchase(uuid)
 grant execute on function public.update_business_expense(uuid, text, text, numeric, date, text)
   to authenticated;
 grant execute on function public.delete_business_expense(uuid)
+  to authenticated;
+grant execute on function public.record_inventory_purchase_with_shipping(uuid, text, text, date, text, jsonb, jsonb)
+  to authenticated;
+grant execute on function public.update_inventory_purchase_with_shipping(uuid, text, date, text, boolean, jsonb, jsonb)
   to authenticated;
 
 commit;

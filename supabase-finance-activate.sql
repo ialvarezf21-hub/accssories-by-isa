@@ -1,5 +1,8 @@
 begin;
 
+alter table public.inventory_purchases
+  add column if not exists shipping_lines jsonb not null default '[]'::jsonb;
+
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
 on conflict (id) do nothing;
@@ -146,7 +149,7 @@ as $function$
 declare
   ordered_product record;
 begin
-  if old.status = 'Pendiente'
+  if old.status in ('Pendiente', 'En proceso', 'Confirmación de pago')
      and new.status in ('Confirmado', 'Entregado') then
     if not exists (
       select 1 from public.sales s where s.order_id = new.id
@@ -154,7 +157,7 @@ begin
       raise exception 'Confirme el pedido mediante el registro financiero de ventas.';
     end if;
 
-    if old.stock_deducted then
+    if old.stock_deducted or new.stock_deducted then
       raise exception 'El inventario de este pedido ya fue descontado.';
     end if;
 
@@ -210,6 +213,205 @@ create trigger deduct_confirmed_order_stock
   for each row
   execute function public.deduct_confirmed_order_stock();
 
+create or replace function public.confirm_order_as_sale(
+  p_order_id text,
+  p_sale_lines jsonb default null
+)
+returns uuid
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_order public.orders%rowtype;
+  v_lines jsonb;
+  v_sale_id uuid;
+  v_line record;
+  v_stock integer;
+  v_average numeric(14, 4);
+  v_tracked integer;
+  v_profile_found boolean;
+  v_unknown_sold integer;
+  v_known_sold integer;
+  v_known_cost numeric(14, 4) := 0;
+  v_cost_incomplete boolean := false;
+  v_revenue numeric;
+  v_stock_deducted boolean;
+begin
+  if not public.is_inventory_admin() then
+    raise exception 'Se requiere una cuenta administradora.';
+  end if;
+
+  select o.* into v_order
+  from public.orders o
+  where o.id = p_order_id
+  for update;
+  if not found then
+    raise exception 'No existe el pedido %.', p_order_id;
+  end if;
+
+  select s.sale_id into v_sale_id
+  from public.sales s
+  where s.order_id = p_order_id;
+  if found then
+    return v_sale_id;
+  end if;
+
+  if v_order.status not in ('Pendiente', 'En proceso', 'Confirmación de pago')
+     or v_order.stock_deducted then
+    raise exception 'Solo se pueden confirmar pedidos sin una venta o descuento previo.';
+  end if;
+
+  v_lines := coalesce(p_sale_lines, v_order.product_quantities);
+  if v_lines is null or pg_catalog.jsonb_typeof(v_lines) <> 'array'
+     or pg_catalog.jsonb_array_length(v_lines) = 0 then
+    raise exception 'Faltan los detalles de venta.';
+  end if;
+
+  if exists (
+    select 1
+    from pg_catalog.jsonb_to_recordset(v_lines) as i(
+      product_id text, product_name text, quantity integer, unit_price numeric
+    )
+    where i.product_id is null or pg_catalog.btrim(i.product_id) = ''
+       or i.product_name is null or pg_catalog.btrim(i.product_name) = ''
+       or i.quantity is null or i.quantity <= 0
+       or i.unit_price is null or i.unit_price < 0
+  ) then
+    raise exception 'Los detalles o precios de venta no son válidos.';
+  end if;
+
+  if exists (
+    select i.product_id
+    from pg_catalog.jsonb_to_recordset(v_lines) as i(
+      product_id text, product_name text, quantity integer, unit_price numeric
+    )
+    group by i.product_id
+    having count(*) > 1
+  ) then
+    raise exception 'Cada producto debe aparecer una sola vez en la venta.';
+  end if;
+
+  if exists (
+    select i.product_id, sum(i.quantity)::bigint
+    from pg_catalog.jsonb_to_recordset(v_lines) as i(
+      product_id text, product_name text, quantity integer, unit_price numeric
+    )
+    group by i.product_id
+    except
+    select q.product_id, sum(q.quantity)::bigint
+    from pg_catalog.jsonb_to_recordset(v_order.product_quantities) as q(
+      product_id text, quantity integer
+    )
+    group by q.product_id
+  ) or exists (
+    select q.product_id, sum(q.quantity)::bigint
+    from pg_catalog.jsonb_to_recordset(v_order.product_quantities) as q(
+      product_id text, quantity integer
+    )
+    group by q.product_id
+    except
+    select i.product_id, sum(i.quantity)::bigint
+    from pg_catalog.jsonb_to_recordset(v_lines) as i(
+      product_id text, product_name text, quantity integer, unit_price numeric
+    )
+    group by i.product_id
+  ) then
+    raise exception 'Las cantidades de la venta no coinciden con el pedido.';
+  end if;
+
+  select coalesce(sum(i.quantity * i.unit_price), 0) into v_revenue
+  from pg_catalog.jsonb_to_recordset(v_lines) as i(
+    product_id text, product_name text, quantity integer, unit_price numeric
+  );
+  if v_revenue <> v_order.total then
+    raise exception 'Los precios por producto no coinciden con el total del pedido.';
+  end if;
+
+  insert into public.sales (order_id, total_revenue, created_by)
+  values (p_order_id, v_order.total, auth.uid())
+  returning sale_id into v_sale_id;
+
+  for v_line in
+    select *
+    from pg_catalog.jsonb_to_recordset(v_lines) as i(
+      product_id text, product_name text, quantity integer, unit_price numeric
+    )
+    order by i.product_id
+  loop
+    select s.quantity into v_stock
+    from public.product_stock s
+    where s.product_id = v_line.product_id
+    for update;
+    if not found or v_stock < v_line.quantity then
+      raise exception 'No hay unidades suficientes del producto %.', v_line.product_id;
+    end if;
+
+    select c.average_unit_cost, c.tracked_quantity
+      into v_average, v_tracked
+    from public.finance_product_costs c
+    where c.product_id = v_line.product_id
+    for update;
+    v_profile_found := found;
+    if not v_profile_found then
+      v_average := null;
+      v_tracked := 0;
+    end if;
+    if v_tracked > v_stock then
+      raise exception 'El costo registrado supera el stock del producto %.', v_line.product_id;
+    end if;
+
+    v_unknown_sold := least(v_line.quantity, v_stock - v_tracked);
+    v_known_sold := v_line.quantity - v_unknown_sold;
+    if v_known_sold > 0 and v_average is null then
+      raise exception 'Falta el costo promedio del producto %.', v_line.product_id;
+    end if;
+
+    insert into public.sale_items (
+      sale_id, product_id, product_name, quantity, unit_sale_price,
+      known_cost_quantity, unknown_cost_quantity, unit_cost_snapshot
+    )
+    values (
+      v_sale_id, v_line.product_id, v_line.product_name, v_line.quantity,
+      v_line.unit_price, v_known_sold, v_unknown_sold,
+      case when v_known_sold > 0 then v_average else null end
+    );
+
+    v_known_cost := v_known_cost + v_known_sold * coalesce(v_average, 0);
+    if v_unknown_sold > 0 then
+      v_cost_incomplete := true;
+    end if;
+    if v_profile_found then
+      update public.finance_product_costs
+      set tracked_quantity = tracked_quantity - v_known_sold,
+          average_unit_cost = case
+            when tracked_quantity - v_known_sold = 0 then null
+            else average_unit_cost
+          end,
+          updated_at = now()
+      where product_id = v_line.product_id;
+    end if;
+  end loop;
+
+  update public.sales
+  set known_cost_total = v_known_cost, cost_incomplete = v_cost_incomplete
+  where sale_id = v_sale_id;
+
+  update public.orders
+  set status = 'Confirmado'
+  where id = p_order_id
+  returning stock_deducted into v_stock_deducted;
+  if not found or not v_stock_deducted then
+    raise exception 'No se pudo descontar el inventario del pedido.';
+  end if;
+
+  return v_sale_id;
+end;
+$function$;
+
+revoke all on function public.confirm_order_as_sale(text, jsonb) from public, anon, authenticated;
+grant execute on function public.confirm_order_as_sale(text, jsonb) to authenticated;
+
 create or replace function public.delete_confirmed_sale(p_sale_id uuid)
 returns text
 language plpgsql
@@ -246,6 +448,9 @@ begin
   for update;
   if not found or not v_order.stock_deducted then
     raise exception 'No se pudo verificar el descuento de inventario de esta venta.';
+  end if;
+  if v_order.status = 'Entregado' then
+    raise exception 'No se puede eliminar un pedido que ya fue entregado.';
   end if;
   if not exists (
     select 1 from public.sale_items i where i.sale_id = p_sale_id

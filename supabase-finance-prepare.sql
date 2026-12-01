@@ -414,8 +414,9 @@ begin
     return v_sale_id;
   end if;
 
-  if v_order.status <> 'Pendiente' or v_order.stock_deducted then
-    raise exception 'Solo se pueden registrar pedidos pendientes sin descuento previo.';
+  if v_order.status not in ('Pendiente', 'En proceso', 'Confirmación de pago')
+     or v_order.stock_deducted then
+    raise exception 'Solo se pueden confirmar pedidos sin una venta o descuento previo.';
   end if;
 
   v_lines := coalesce(p_sale_lines, v_order.product_quantities);

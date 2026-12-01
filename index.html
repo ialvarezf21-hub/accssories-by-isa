@@ -1744,12 +1744,80 @@
       white-space: nowrap;
     }
 
+    .finance-summary-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      align-items: end;
+    }
+
+    .finance-summary-toolbar > .admin-form-group {
+      flex: 1 1 170px;
+    }
+
+    .finance-summary-toolbar > .btn-outline-sm {
+      min-height: 42px;
+    }
+
     .finance-purchase-line {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(75px, 0.5fr) minmax(100px, 0.75fr);
       gap: 0.5rem;
       align-items: end;
       margin-bottom: 0.6rem;
+    }
+
+    .finance-shipping-line {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(120px, 0.75fr) auto;
+      gap: 0.5rem;
+      align-items: end;
+      margin-bottom: 0.6rem;
+    }
+
+    .finance-shipping-line > * {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .finance-investment-total {
+      margin-top: 1rem;
+      padding: clamp(1rem, 3vw, 1.5rem);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 16px;
+      color: #FFFFFF;
+      background: linear-gradient(120deg, #5E1329, #7A1C37 65%, #481020);
+      box-shadow: 0 12px 28px rgba(72, 16, 32, 0.2);
+    }
+
+    .finance-investment-total h4 {
+      margin: 0 0 0.7rem;
+      color: #FFFFFF;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.35rem, 3vw, 1.8rem);
+    }
+
+    .finance-investment-total-main {
+      display: block;
+      margin-bottom: 0.8rem;
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .finance-investment-total-breakdown {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 0.84rem;
+    }
+
+    .finance-history-detail {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      margin-top: 0.2rem;
     }
 
     .finance-purchase-line > * {
@@ -2129,6 +2197,18 @@
         grid-template-columns: minmax(72px, 100px) 1fr auto;
         gap: 0.4rem;
       }
+      .finance-summary-toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .finance-summary-toolbar > * {
+        min-width: 0;
+        width: 100%;
+      }
+      .finance-summary-toolbar > .btn-outline-sm {
+        justify-self: stretch;
+        white-space: normal;
+      }
     }
 
     @media (max-width: 640px) {
@@ -2177,6 +2257,19 @@
 
       .finance-purchase-line .finance-purchase-variant {
         grid-column: 1 / -1;
+      }
+
+      .finance-shipping-line {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .finance-summary-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+
+      .finance-summary-toolbar > .btn-outline-sm {
+        justify-self: stretch;
       }
 
       .products-grid {
@@ -2896,7 +2989,7 @@
         <p id="finance-data-status" class="finance-status" role="status" aria-live="polite"></p>
 
         <section class="finance-section active" id="finance-section-summary">
-          <div class="finance-toolbar">
+          <div class="finance-toolbar finance-summary-toolbar">
             <div class="admin-form-group">
               <label for="finance-date-from">Desde</label>
               <input type="date" id="finance-date-from" class="form-input" onchange="renderFinanceDashboard()" />
@@ -2953,8 +3046,9 @@
               <input type="hidden" id="finance-purchase-edit-id" />
               <input type="hidden" id="finance-purchase-edit-item-id" />
               <div class="admin-form-group">
-                <label for="finance-purchase-description">Descripción</label>
-                <input type="text" id="finance-purchase-description" class="form-input" placeholder="Compra al proveedor" />
+                <label for="finance-purchase-description">Descripción de compra</label>
+                <input type="text" id="finance-purchase-description" class="form-input" list="finance-purchase-descriptions" placeholder="Compra 1, Compra 2..." oninput="updateFinanceShippingDescriptions()" />
+                <datalist id="finance-purchase-descriptions"></datalist>
               </div>
               <div class="admin-form-group">
                 <label for="finance-purchase-date">Fecha de compra</label>
@@ -2981,6 +3075,14 @@
                 <p class="finance-note">Cada color guarda su propio costo. Si es un diseño nuevo, créalo primero en Inventario.</p>
               </div>
               <div class="admin-form-group">
+                <label>Envíos de esta inversión</label>
+                <p class="finance-note">Asocia cada envío a una compra o pedido. Puedes elegir una descripción existente o escribirla libremente.</p>
+                <div id="finance-purchase-shipping-lines"></div>
+                <button type="button" class="btn-outline-sm" onclick="addFinanceShippingLine()">Agregar envío</button>
+                <datalist id="finance-shipping-descriptions"></datalist>
+                <p id="finance-purchase-shipping-total" class="finance-inline-metrics" aria-live="polite">Total de envíos: $0</p>
+              </div>
+              <div class="admin-form-group">
                 <label>
                   <input type="checkbox" id="finance-purchase-add-stock" />
                   Sumar estas unidades al inventario actual
@@ -2994,9 +3096,17 @@
               <h3>Historial de inversiones</h3>
               <div class="admin-table-wrap">
                 <table class="finance-purchases-table">
-                  <thead><tr><th>Fecha</th><th>P. Variante</th><th>Valor U</th><th>Cantidad</th><th>Total $</th><th>Acciones</th></tr></thead>
+                  <thead><tr><th>Fecha</th><th>Compra / pieza / variante</th><th>Valor U</th><th>Cantidad</th><th>Total $</th><th>Acciones</th></tr></thead>
                   <tbody id="finance-purchases-tbody"></tbody>
                 </table>
+              </div>
+              <div class="finance-investment-total" aria-live="polite">
+                <h4>Total de toda la inversión</h4>
+                <strong id="finance-investment-grand-total" class="finance-investment-total-main">$0</strong>
+                <div class="finance-investment-total-breakdown">
+                  <span>Productos: <strong id="finance-investment-products-total">$0</strong></span>
+                  <span>Envíos: <strong id="finance-investment-shipping-total">$0</strong></span>
+                </div>
               </div>
             </div>
           </div>
@@ -3012,16 +3122,17 @@
               <div class="admin-form-group">
                 <label for="finance-product-sort">Ordenar</label>
                 <select id="finance-product-sort" class="form-input" onchange="renderFinanceProfitability()">
-                  <option value="name">Nombre</option>
-                  <option value="profit">Ganancia por pieza</option>
+                  <option value="all">Todo</option>
+                  <option value="purchase">Valor de compra</option>
                   <option value="price">Precio de venta</option>
+                  <option value="profit">Ganancia por pieza</option>
                   <option value="investment">Inversión</option>
                 </select>
               </div>
             </div>
             <div class="admin-table-wrap">
               <table>
-                <thead><tr><th>Producto / Variante</th><th>V. De Compra</th><th>P. Venta</th><th>GananciaxPieza</th><th>Inversión</th></tr></thead>
+                <thead id="finance-profitability-head"></thead>
                 <tbody id="finance-profitability-tbody"></tbody>
               </table>
             </div>
@@ -6008,6 +6119,24 @@
       return financePurchases.filter(purchase => financeDateMatches(purchase.acquired_on));
     }
 
+    function financePurchaseItemsTotal(purchase) {
+      return (purchase.inventory_purchase_items || []).reduce((sum, item) =>
+        sum + Number(item.quantity || 0) * Number(item.unit_cost || 0), 0);
+    }
+
+    function financePurchaseShippingLines(purchase) {
+      return Array.isArray(purchase.shipping_lines) ? purchase.shipping_lines : [];
+    }
+
+    function financePurchaseShippingTotal(purchase) {
+      return financePurchaseShippingLines(purchase).reduce((sum, line) =>
+        sum + Number(line.amount || 0), 0);
+    }
+
+    function financePurchaseTotal(purchase) {
+      return financePurchaseItemsTotal(purchase) + financePurchaseShippingTotal(purchase);
+    }
+
     function financeMonth(value) {
       return String(value || "").slice(0, 7);
     }
@@ -6084,8 +6213,7 @@
       const investmentByMonth = new Map();
       financeFilteredPurchases().forEach(purchase => {
         const month = financeMonth(purchase.acquired_on) || "Sin fecha";
-        const amount = (purchase.inventory_purchase_items || [])
-          .reduce((sum, item) => sum + Number(item.line_total || Number(item.quantity) * Number(item.unit_cost)), 0);
+        const amount = financePurchaseTotal(purchase);
         investmentByMonth.set(month, (investmentByMonth.get(month) || 0) + amount);
       });
       const expensesByCategory = new Map();
@@ -6140,6 +6268,7 @@
         ).join("");
         if (products.some(product => product.id === currentValue)) select.value = currentValue;
       });
+      updateFinanceShippingDescriptions();
     }
 
     function addFinancePurchaseLine() {
@@ -6168,6 +6297,37 @@
       updateFinancePurchasePricingMode();
     }
 
+    function updateFinanceShippingDescriptions() {
+      const descriptions = new Set(
+        financePurchases.map(purchase => String(purchase.description || "").trim()).filter(Boolean)
+      );
+      const currentDescription = document.getElementById("finance-purchase-description").value.trim();
+      if (currentDescription) descriptions.add(currentDescription);
+      const options = Array.from(descriptions)
+        .map(description => `<option value="${escapeHtml(description)}"></option>`).join("");
+      document.getElementById("finance-purchase-descriptions").innerHTML = options;
+      document.getElementById("finance-shipping-descriptions").innerHTML = options;
+    }
+
+    function addFinanceShippingLine(description = "", amount = "") {
+      const container = document.getElementById("finance-purchase-shipping-lines");
+      const row = document.createElement("div");
+      row.className = "finance-shipping-line";
+      row.innerHTML = `
+        <input type="text" class="form-input finance-shipping-description" list="finance-shipping-descriptions" aria-label="Compra o pedido asociado al envío" placeholder="Compra / pedido" />
+        <input type="text" class="form-input finance-shipping-amount" inputmode="numeric" aria-label="Valor del envío en COP" placeholder="Valor del envío" oninput="formatCOPInput(this); updateFinancePurchaseTotal()" />
+        <button type="button" class="btn-outline-sm finance-shipping-remove" aria-label="Quitar envío">Quitar</button>`;
+      container.appendChild(row);
+      row.querySelector(".finance-shipping-description").value = description;
+      row.querySelector(".finance-shipping-amount").value = amount === ""
+        ? "" : formatCOPNumber(amount);
+      row.querySelector(".finance-shipping-remove").addEventListener("click", () => {
+        row.remove();
+        updateFinancePurchaseTotal();
+      });
+      updateFinancePurchaseTotal();
+    }
+
     function updateFinancePurchasePricingMode() {
       const samePrice = document.getElementById("finance-purchase-pricing-mode").value === "same";
       document.getElementById("finance-purchase-shared-cost-group").hidden = !samePrice;
@@ -6189,7 +6349,13 @@
             : parseCOPInput(row.querySelector(".finance-purchase-unit-cost").value);
           return sum + quantity * (Number.isFinite(unitCost) ? unitCost : 0);
         }, 0);
-      document.getElementById("finance-purchase-total").textContent = `Total de la compra: ${formatCOP(total)}`;
+      const shippingRows = Array.from(document.querySelectorAll("#finance-purchase-shipping-lines .finance-shipping-line"));
+      const shippingTotal = shippingRows.reduce((sum, row) =>
+        sum + parseCOPInput(row.querySelector(".finance-shipping-amount").value), 0);
+      document.getElementById("finance-purchase-total").textContent =
+        `Productos: ${formatCOP(total)} · Total inversión: ${formatCOP(total + shippingTotal)}`;
+      document.getElementById("finance-purchase-shipping-total").textContent =
+        `Total de envíos: ${formatCOP(shippingTotal)}`;
     }
 
     function resetFinancePurchaseForm() {
@@ -6197,6 +6363,7 @@
       document.getElementById("finance-purchase-date").value = localDateValue();
       document.getElementById("finance-purchase-supplier").value = "";
       document.getElementById("finance-purchase-lines").textContent = "";
+      document.getElementById("finance-purchase-shipping-lines").textContent = "";
       document.getElementById("finance-purchase-request-id").value = "";
       document.getElementById("finance-purchase-edit-id").value = "";
       document.getElementById("finance-purchase-edit-item-id").value = "";
@@ -6207,7 +6374,9 @@
       document.getElementById("finance-purchase-save").textContent = "Guardar inversión";
       document.getElementById("finance-purchase-cancel").hidden = true;
       addFinancePurchaseLine();
+      addFinanceShippingLine();
       updateFinancePurchasePricingMode();
+      updateFinanceShippingDescriptions();
     }
 
     function renderFinancePurchases() {
@@ -6215,20 +6384,46 @@
       if (!tbody) return;
       const purchases = financeFilteredPurchases();
       const rows = purchases.flatMap(purchase =>
-        (purchase.inventory_purchase_items || []).map(item => ({ purchase, item }))
+        (purchase.inventory_purchase_items || []).map(item => ({ purchase, item, kind: "product" }))
       );
-      tbody.innerHTML = rows.length ? rows.map(({ purchase, item }) => `
+      const shippingRows = purchases.flatMap(purchase =>
+        financePurchaseShippingLines(purchase).map(line => ({ purchase, line, kind: "shipping" }))
+      );
+      const historyRows = [
+        ...rows.map(row => ({ ...row, date: String(row.purchase.acquired_on || "").slice(0, 10) })),
+        ...shippingRows.map(row => ({ ...row, date: String(row.purchase.acquired_on || "").slice(0, 10) }))
+      ].sort((a, b) => b.date.localeCompare(a.date));
+      tbody.innerHTML = historyRows.length ? historyRows.map(row => {
+        const { purchase } = row;
+        if (row.kind === "shipping") return `
         <tr>
           <td>${escapeHtml(String(purchase.acquired_on || "").slice(0, 10))}</td>
-          <td><strong>${escapeHtml(item.product_name)}</strong>${item.variant_label ? ` · ${escapeHtml(item.variant_label)}` : ""}</td>
+          <td><strong>Envío</strong><span class="finance-history-detail">${escapeHtml(row.line.description || "Sin descripción")}</span></td>
+          <td>—</td>
+          <td>—</td>
+          <td>${formatCOP(row.line.amount)}</td>
+          <td><button type="button" class="btn-outline-sm" onclick="editFinancePurchase('${escapeHtml(purchase.purchase_id)}')">Editar</button></td>
+        </tr>`;
+        const { item } = row;
+        return `
+        <tr>
+          <td>${escapeHtml(String(purchase.acquired_on || "").slice(0, 10))}</td>
+          <td><strong>${escapeHtml(item.product_name)}</strong>${item.variant_label ? ` · ${escapeHtml(item.variant_label)}` : ""}
+            <span class="finance-history-detail">${escapeHtml(purchase.description || "")}</span></td>
           <td>${formatCOP(item.unit_cost)}</td>
           <td>${Number(item.quantity).toLocaleString("es-CO")}</td>
-          <td>${formatCOP(Number(item.line_total || 0) || Number(item.quantity) * Number(item.unit_cost))}</td>
+          <td>${formatCOP(Number(item.quantity) * Number(item.unit_cost))}</td>
           <td>
             <button type="button" class="btn-outline-sm" onclick="editFinancePurchase('${escapeHtml(purchase.purchase_id)}', '${escapeHtml(item.purchase_item_id)}')">Editar</button>
             <button type="button" class="btn-outline-sm" onclick="deleteFinancePurchaseItem('${escapeHtml(purchase.purchase_id)}', '${escapeHtml(item.purchase_item_id)}')">Eliminar</button>
           </td>
-        </tr>`).join("") : `<tr><td colspan="6" class="finance-note">No hay compras para el período seleccionado.</td></tr>`;
+        </tr>`;
+      }).join("") : `<tr><td colspan="6" class="finance-note">No hay compras para el período seleccionado.</td></tr>`;
+      const productsTotal = financePurchases.reduce((sum, purchase) => sum + financePurchaseItemsTotal(purchase), 0);
+      const shippingTotal = financePurchases.reduce((sum, purchase) => sum + financePurchaseShippingTotal(purchase), 0);
+      document.getElementById("finance-investment-products-total").textContent = formatCOP(productsTotal);
+      document.getElementById("finance-investment-shipping-total").textContent = formatCOP(shippingTotal);
+      document.getElementById("finance-investment-grand-total").textContent = formatCOP(productsTotal + shippingTotal);
     }
 
     function renderFinanceProfitability() {
@@ -6237,6 +6432,15 @@
       const costByProduct = new Map(financeProductCosts.map(cost => [cost.product_id, cost]));
       const query = document.getElementById("finance-product-search").value.trim().toLowerCase();
       const sort = document.getElementById("finance-product-sort").value;
+      const columns = [
+        { key: "purchase", label: "Valor de compra" },
+        { key: "price", label: "Precio de venta" },
+        { key: "profit", label: "Ganancia por pieza" },
+        { key: "investment", label: "Inversión" }
+      ];
+      const visibleColumns = sort === "all" ? columns : columns.filter(column => column.key === sort);
+      document.getElementById("finance-profitability-head").innerHTML =
+        `<tr><th>Producto / Variante</th>${visibleColumns.map(column => `<th>${column.label}</th>`).join("")}</tr>`;
       const rows = products
         .filter(product => `${product.name} ${product.category}`.toLowerCase().includes(query))
         .map(product => {
@@ -6247,13 +6451,23 @@
             ? Number(cost.average_unit_cost)
             : null;
           const price = Number(product.price) || 0;
+          const purchaseRecords = financePurchases.flatMap(purchase =>
+            (purchase.inventory_purchase_items || [])
+              .filter(item => item.product_id === product.id)
+              .map(item => ({ purchase, item }))
+          );
+          const purchaseSortValue = purchaseRecords.length
+            ? Math.max(...purchaseRecords.map(record => Number(record.item.unit_cost) || 0))
+            : average || 0;
           return {
             product, cost, stock, knownUnits, average, price,
+            purchaseRecords, purchaseSortValue,
             investment: average === null ? null : average * knownUnits,
             unitProfit: average === null ? null : price - average
           };
         });
       rows.sort((a, b) => {
+        if (sort === "purchase") return b.purchaseSortValue - a.purchaseSortValue;
         if (sort === "profit") {
           const profitA = a.unitProfit === null ? -Infinity : a.unitProfit;
           const profitB = b.unitProfit === null ? -Infinity : b.unitProfit;
@@ -6266,24 +6480,41 @@
 
       tbody.innerHTML = rows.length ? rows.map(row => {
         const image = row.product.images && row.product.images[0];
+        const purchaseValues = row.purchaseRecords.length
+          ? row.purchaseRecords.map(({ purchase, item }) => {
+            const details = [
+              item.variant_label,
+              `${Number(item.quantity).toLocaleString("es-CO")} un.`,
+              purchase.description,
+              String(purchase.acquired_on || "").slice(0, 10)
+            ].filter(Boolean).join(" · ");
+            return `<span class="finance-history-detail"><strong>${formatCOP(item.unit_cost)}</strong>${details ? ` · ${escapeHtml(details)}` : ""}</span>`;
+          }).join("")
+          : row.average === null ? "Sin datos" : formatCOP(row.average);
+        const values = {
+          purchase: purchaseValues,
+          price: formatCOP(row.price),
+          profit: row.unitProfit === null ? "—" : formatCOP(row.unitProfit),
+          investment: row.investment === null ? "Sin datos" : formatCOP(row.investment)
+        };
         return `<tr>
           <td><span style="display:flex;align-items:center;gap:0.55rem;">
             ${image ? `<img src="${escapeHtml(image)}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:8px;">` : ""}
             <span><strong>${escapeHtml(row.product.name)}</strong><br><small>${(row.product.colors || []).map(escapeHtml).join(", ")}</small></span>
           </span></td>
-          <td>${row.average === null ? "Sin datos" : formatCOP(row.average)}</td>
-          <td>${formatCOP(row.price)}</td>
-          <td>${row.unitProfit === null ? "—" : formatCOP(row.unitProfit)}</td>
-          <td>${row.investment === null ? "Sin datos" : formatCOP(row.investment)}</td>
+          ${visibleColumns.map(column => `<td>${values[column.key]}</td>`).join("")}
         </tr>`;
-      }).join("") : `<tr><td colspan="5" class="finance-note">No hay productos para mostrar.</td></tr>`;
+      }).join("") : `<tr><td colspan="${visibleColumns.length + 1}" class="finance-note">No hay productos para mostrar.</td></tr>`;
     }
 
     function renderFinanceSales() {
       const tbody = document.getElementById("finance-sales-tbody");
       if (!tbody) return;
       const sales = financeFilteredSales();
-      tbody.innerHTML = sales.length ? sales.map(sale => `
+      tbody.innerHTML = sales.length ? sales.map(sale => {
+        const saleOrder = orders.find(order => order.id === sale.order_id);
+        const isDelivered = saleOrder && saleOrder.status === "Entregado";
+        return `
         <tr>
           <td>${escapeHtml(String(sale.sold_at || "").slice(0, 10))}</td>
           <td>${escapeHtml(sale.order_id)}</td>
@@ -6291,8 +6522,9 @@
           <td>${formatCOP(sale.known_cost_total)}</td>
           <td>${sale.gross_profit === null ? "Parcial" : formatCOP(sale.gross_profit)}</td>
           <td>${sale.cost_incomplete ? "Faltan datos de compra" : "Completa"}</td>
-          <td><button type="button" class="btn-outline-sm" data-delete-finance-sale-id="${escapeHtml(sale.sale_id)}" ${deletingFinanceSaleIds.has(sale.sale_id) ? "disabled" : ""}>Eliminar venta</button></td>
-        </tr>`).join("") : `<tr><td colspan="7" class="finance-note">No hay ventas confirmadas para el período seleccionado.</td></tr>`;
+          <td><button type="button" class="btn-outline-sm" data-delete-finance-sale-id="${escapeHtml(sale.sale_id)}" ${isDelivered || deletingFinanceSaleIds.has(sale.sale_id) ? "disabled" : ""}>Eliminar venta</button></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="7" class="finance-note">No hay ventas confirmadas para el período seleccionado.</td></tr>`;
       tbody.querySelectorAll("[data-delete-finance-sale-id]").forEach(button => {
         button.addEventListener("click", () =>
           deleteConfirmedSale(button.dataset.deleteFinanceSaleId)
@@ -6305,6 +6537,12 @@
       const sale = financeSales.find(item => item.sale_id === saleId);
       if (!sale) {
         alert("No se encontró la venta seleccionada. Actualiza Finanzas e inténtalo nuevamente.");
+        return;
+      }
+      const associatedOrder = orders.find(order => order.id === sale.order_id);
+      if (associatedOrder && associatedOrder.status === "Entregado") {
+        alert("No se puede eliminar un pedido que ya fue entregado.");
+        renderAdminOrders();
         return;
       }
       if (!window.confirm("¿Eliminar esta venta confirmada? Se devolverán las unidades al inventario disponible y se recalcularán las ganancias.")) return;
@@ -6445,13 +6683,19 @@
           unitCost: samePrice ? sharedCost : parseCOPInput(row.querySelector(".finance-purchase-unit-cost").value)
         };
       });
+      const shippingRows = Array.from(document.querySelectorAll("#finance-purchase-shipping-lines .finance-shipping-line"));
+      const shippingLines = shippingRows.map(row => ({
+        description: row.querySelector(".finance-shipping-description").value.trim(),
+        amount: parseCOPInput(row.querySelector(".finance-shipping-amount").value)
+      })).filter(line => line.description || line.amount > 0);
       const itemKeys = items.map(item =>
         `${item.product && item.product.id}|${item.variant.toLocaleLowerCase("es")}`);
       if (!description || !acquiredOn || !items.length ||
           items.some(item => !item.product || !Number.isInteger(item.quantity) || item.quantity <= 0 ||
             !Number.isInteger(item.unitCost) || item.unitCost <= 0) ||
+          shippingLines.some(line => !line.description || !Number.isInteger(line.amount) || line.amount <= 0) ||
           new Set(itemKeys).size !== itemKeys.length) {
-        alert("Completa la descripción, fecha y una línea válida por cada producto y variante. No repitas la misma variante en una compra.");
+        alert("Completa la descripción, fecha, cada línea de producto y los envíos con descripción y valor válido. No repitas la misma variante en una compra.");
         return;
       }
 
@@ -6499,21 +6743,23 @@
           return;
         }
         result = editId
-          ? await supabaseClient.rpc("update_inventory_purchase", {
+          ? await supabaseClient.rpc("update_inventory_purchase_with_shipping", {
             p_purchase_id: editId,
             p_description: description,
             p_acquired_on: acquiredOn,
             p_supplier: document.getElementById("finance-purchase-supplier").value.trim() || null,
             p_add_to_stock: addToStock,
-            p_items: itemPayload
+            p_items: itemPayload,
+            p_shipping_lines: shippingLines
           })
-          : await supabaseClient.rpc("record_inventory_purchase", {
+          : await supabaseClient.rpc("record_inventory_purchase_with_shipping", {
             p_request_id: requestIdInput.value,
             p_purchase_type: "restock",
             p_description: description,
             p_acquired_on: acquiredOn,
             p_supplier: document.getElementById("finance-purchase-supplier").value.trim() || null,
-            p_items: itemPayload
+            p_items: itemPayload,
+            p_shipping_lines: shippingLines
           });
       } catch (error) {
         console.error("Falló la comunicación al guardar la inversión.", error);
@@ -6547,6 +6793,7 @@
       document.getElementById("finance-purchase-edit-id").value = purchaseId;
       document.getElementById("finance-purchase-edit-item-id").value = purchaseItemId || "";
       document.getElementById("finance-purchase-description").value = purchase.description || "";
+      updateFinanceShippingDescriptions();
       document.getElementById("finance-purchase-date").value = String(purchase.acquired_on || "").slice(0, 10);
       document.getElementById("finance-purchase-supplier").value = purchase.supplier || "";
       document.getElementById("finance-purchase-add-stock").checked = Boolean(purchase.stock_added);
@@ -6564,6 +6811,7 @@
       document.getElementById("finance-purchase-shared-cost").value = samePrice && items.length
         ? formatCOPNumber(items[0].unit_cost) : "";
       document.getElementById("finance-purchase-lines").textContent = "";
+      document.getElementById("finance-purchase-shipping-lines").textContent = "";
       items.forEach(item => {
         addFinancePurchaseLine();
         const rows = document.querySelectorAll("#finance-purchase-lines .finance-purchase-line");
@@ -6573,6 +6821,12 @@
         row.querySelector(".finance-purchase-quantity").value = item.quantity;
         row.querySelector(".finance-purchase-unit-cost").value = formatCOPNumber(item.unit_cost);
       });
+      const shippingLines = financePurchaseShippingLines(purchase);
+      if (shippingLines.length) {
+        shippingLines.forEach(line => addFinanceShippingLine(line.description || "", line.amount));
+      } else {
+        addFinanceShippingLine();
+      }
       document.getElementById("finance-purchase-request-id").value = "";
       document.getElementById("finance-purchase-save").textContent = "Guardar cambios";
       document.getElementById("finance-purchase-cancel").hidden = false;
@@ -6631,7 +6885,7 @@
       let result;
       try {
         result = remainingItems.length
-          ? await supabaseClient.rpc("update_inventory_purchase", {
+          ? await supabaseClient.rpc("update_inventory_purchase_with_shipping", {
             p_purchase_id: purchaseId,
             p_description: purchase.description,
             p_acquired_on: String(purchase.acquired_on || "").slice(0, 10),
@@ -6645,7 +6899,8 @@
               unit_cost: Number(item.unit_cost),
               margin_percent: null,
               add_to_stock: Boolean(purchase.stock_added)
-            }))
+            })),
+            p_shipping_lines: financePurchaseShippingLines(purchase)
           })
           : await supabaseClient.rpc("delete_inventory_purchase", {
             p_purchase_id: purchaseId
@@ -7561,10 +7816,9 @@
             `<br><small>Domicilio: ${escapeHtml(deliveryQuote.amount)}</small>` +
             `${deliveryQuote.note ? `<br><small>${escapeHtml(deliveryQuote.note)}</small>` : ""}`;
         const sale = financeSales.find(item => item.order_id === o.id);
-        const saleAction = sale
-          ? `<button type="button" class="btn-outline-sm" data-delete-finance-sale-id="${escapeHtml(sale.sale_id)}" ${deletingFinanceSaleIds.has(sale.sale_id) ? "disabled" : ""}>Eliminar venta</button>`
-          : `<button type="button" class="btn-outline-sm" onclick="deleteOrderInAdmin(${idx})" aria-label="Eliminar pedido"
-              ${financeSaleOrderIds.has(o.id) ? "disabled title=\"Una venta registrada no se puede eliminar\"" : ""}>Eliminar</button>`;
+        const saleDeleting = sale && deletingFinanceSaleIds.has(sale.sale_id);
+        const saleAction = `<button type="button" class="btn-outline-sm" onclick="deleteOrderInAdmin(${idx})" aria-label="Eliminar pedido"
+            ${o.status === "Entregado" || saleDeleting ? "disabled title=\"No se puede eliminar un pedido entregado\"" : ""}>Eliminar pedido</button>`;
         return `
         <tr>
           <td>${escapeHtml(o.date)}</td>
@@ -7584,11 +7838,6 @@
         </tr>
       `;
       }).join("");
-      tbody.querySelectorAll("[data-delete-finance-sale-id]").forEach(button => {
-        button.addEventListener("click", () =>
-          deleteConfirmedSale(button.dataset.deleteFinanceSaleId)
-        );
-      });
     }
 
     function getOrderSaleLines(order) {
@@ -7661,11 +7910,22 @@
 
     async function deleteOrderInAdmin(idx) {
       const order = orders[idx];
-      if (order && financeSaleOrderIds.has(order.id)) {
-        alert("Este pedido tiene una venta financiera registrada y no se puede eliminar.");
+      if (!order) return;
+      if (order.status === "Entregado") {
+        alert("No se puede eliminar un pedido que ya fue entregado.");
         return;
       }
-      if (!order || !window.confirm(`¿Eliminar el pedido de ${order.customer}?\nEsta acción no se puede deshacer.`)) return;
+      if (!financeDataLoaded && navigator.onLine) await loadFinanceData();
+      const sale = financeSales.find(item => item.order_id === order.id);
+      if (sale) {
+        await deleteConfirmedSale(sale.sale_id);
+        return;
+      }
+      if (order.stock_deducted || ["Confirmado", "Empacado", "Finalizado"].includes(order.status)) {
+        alert("No se encontró la venta asociada a este pedido. Actualiza Finanzas antes de eliminarlo para proteger el inventario.");
+        return;
+      }
+      if (!window.confirm(`¿Eliminar el pedido de ${order.customer}?\nEsta acción no se puede deshacer.`)) return;
 
       if (supabaseClient && currentAdminUser && navigator.onLine) {
         try {
