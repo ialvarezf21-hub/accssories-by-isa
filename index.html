@@ -1618,6 +1618,12 @@
       .order-confirmation-actions {
         flex-direction: column-reverse;
       }
+      .admin-sales-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .finance-kpis {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
     /* ================= VISTA PRIVADA PANEL ADMIN (#admin) ================= */
@@ -1685,33 +1691,38 @@
 
     .finance-kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 0.8rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
       margin-bottom: 1.25rem;
     }
 
-    .finance-kpi {
+    .finance-kpi,
+    .admin-sales-metric {
       min-width: 0;
-      padding: 1rem;
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      background: var(--bg-secondary);
+      padding: 0.75rem 0.8rem;
+      border: 1px solid rgba(122, 28, 55, 0.18);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      background: #F7F3ED;
     }
 
-    .finance-kpi span {
+    .finance-kpi span,
+    .admin-sales-label {
       display: block;
       color: var(--text-muted);
-      font-size: 0.68rem;
-      letter-spacing: 0.08em;
+      font-size: 0.64rem;
+      line-height: 1.35;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
     }
 
-    .finance-kpi strong {
+    .finance-kpi strong,
+    .admin-sales-value {
       display: block;
-      margin-top: 0.4rem;
+      margin-top: 0.35rem;
       color: var(--accent);
-      font-family: 'Cormorant Garamond', serif;
-      font-size: clamp(1.25rem, 3vw, 1.8rem);
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 600;
       overflow-wrap: anywhere;
     }
 
@@ -1767,17 +1778,63 @@
       margin-bottom: 0.6rem;
     }
 
-    .finance-shipping-line {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(120px, 0.75fr) auto;
-      gap: 0.5rem;
-      align-items: end;
-      margin-bottom: 0.6rem;
+    #finance-section-purchases .admin-form-group > label {
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.25rem;
     }
 
-    .finance-shipping-line > * {
-      min-width: 0;
-      width: 100%;
+    #finance-section-purchases .finance-note {
+      font-size: 0.68rem;
+      line-height: 1.4;
+      margin: 0.35rem 0 0.65rem;
+    }
+
+    .finance-purchase-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-top: 0.75rem;
+    }
+
+    .finance-purchase-actions .finance-inline-metrics {
+      flex-basis: 100%;
+      margin: 0.2rem 0 0.35rem;
+    }
+
+    .finance-field-hint {
+      display: block;
+      margin-top: 0.2rem;
+      margin-bottom: 0;
+      color: var(--text-muted);
+      font-size: 0.62rem;
+      letter-spacing: 0.06em;
+    }
+
+    .finance-shipping-summary {
+      margin: 0.85rem 0 0;
+      padding-top: 0.65rem;
+      border-top: 1px solid rgba(94, 19, 41, 0.14);
+    }
+
+    .finance-checkbox-label {
+      text-transform: none !important;
+      letter-spacing: normal !important;
+    }
+
+    .finance-shipping-card {
+      margin-top: 1rem;
+      border-color: rgba(94, 19, 41, 0.24);
+      background: #F7F3ED;
+    }
+
+    #finance-section-purchases .admin-form-group {
+      margin-bottom: 0.65rem;
+    }
+
+    #finance-section-purchases .form-input {
+      padding: 0.55rem 0.65rem;
+      font-size: 0.82rem;
     }
 
     .finance-investment-total {
@@ -2017,37 +2074,14 @@
     }
 
     .admin-sales-summary {
-      margin-bottom: 1.5rem;
+      margin-bottom: 1.25rem;
+      padding: 1rem 1.1rem;
     }
 
     .admin-sales-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.9rem;
-    }
-
-    .admin-sales-metric {
-      padding: 1rem;
-      border: 1px solid var(--border-soft);
-      border-radius: 12px;
-      background: var(--bg-secondary);
-    }
-
-    .admin-sales-label {
-      display: block;
-      color: var(--text-muted);
-      font-size: 0.7rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .admin-sales-value {
-      display: block;
-      margin-top: 0.45rem;
-      color: #7A1C37;
-      font-size: clamp(1.2rem, 2.4vw, 1.75rem);
-      font-weight: 600;
-      overflow-wrap: anywhere;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
     }
 
     .admin-card {
@@ -2191,7 +2225,10 @@
         grid-template-columns: 1fr;
       }
       .admin-sales-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .finance-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
       .finance-chart-row {
         grid-template-columns: minmax(72px, 100px) 1fr auto;
@@ -2212,6 +2249,13 @@
     }
 
     @media (max-width: 640px) {
+      .admin-sales-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .admin-sales-metric,
+      .finance-kpi {
+        padding: 0.65rem;
+      }
       .customer-welcome-card {
         width: min(22rem, 100%);
       }
@@ -2257,10 +2301,6 @@
 
       .finance-purchase-line .finance-purchase-variant {
         grid-column: 1 / -1;
-      }
-
-      .finance-shipping-line {
-        grid-template-columns: minmax(0, 1fr);
       }
 
       .finance-summary-toolbar {
@@ -2810,23 +2850,36 @@
         <h3 id="admin-sales-title">Resumen de Ventas y Ganancias</h3>
         <div class="admin-sales-grid">
           <div class="admin-sales-metric">
-            <span class="admin-sales-label">Venta total proyectada (COP)</span>
-            <strong class="admin-sales-value" id="admin-projected-sales">$0</strong>
+            <span class="admin-sales-label">Unidades que había disponibles</span>
+            <strong class="admin-sales-value" id="admin-original-units">0</strong>
           </div>
           <div class="admin-sales-metric">
-            <label class="admin-sales-label" for="admin-investment">Valor invertido en este pedido / lote (COP)</label>
-            <input
-              type="text"
-              id="admin-investment"
-              class="form-input"
-              inputmode="numeric"
-              oninput="formatAdminInvestment(this)"
-              onchange="normalizeAdminInvestment(this)"
-            />
+            <span class="admin-sales-label">Disponibles actualmente en catálogo</span>
+            <strong class="admin-sales-value" id="admin-current-units">0</strong>
           </div>
           <div class="admin-sales-metric">
-            <span class="admin-sales-label">Ganancia estimada (COP)</span>
-            <strong class="admin-sales-value" id="admin-estimated-profit">$0</strong>
+            <span class="admin-sales-label">Venta si se vende todo lo que había</span>
+            <strong class="admin-sales-value" id="admin-original-sales">$0</strong>
+          </div>
+          <div class="admin-sales-metric">
+            <span class="admin-sales-label">Ventas reales confirmadas</span>
+            <strong class="admin-sales-value" id="admin-realized-sales">$0</strong>
+          </div>
+          <div class="admin-sales-metric">
+            <span class="admin-sales-label">Venta total de los productos que quedan</span>
+            <strong class="admin-sales-value" id="admin-current-sales">$0</strong>
+          </div>
+          <div class="admin-sales-metric">
+            <span class="admin-sales-label">Ganancia de productos ya vendidos</span>
+            <strong class="admin-sales-value" id="admin-realized-profit">$0</strong>
+          </div>
+          <div class="admin-sales-metric">
+            <span class="admin-sales-label">Ganancia estimada de productos por vender</span>
+            <strong class="admin-sales-value" id="admin-remaining-profit">$0</strong>
+          </div>
+          <div class="admin-sales-metric">
+            <span class="admin-sales-label">Inversión total registrada</span>
+            <strong class="admin-sales-value" id="admin-registered-investment">$0</strong>
           </div>
         </div>
       </section>
@@ -2901,6 +2954,12 @@
               <option value="Negro">Negro</option>
               <option value="Esmeralda">Esmeralda</option>
             </datalist>
+          </div>
+
+          <div class="admin-form-group">
+            <label for="prod-variant-stock">Stock por variante (opcional)</label>
+            <textarea id="prod-variant-stock" class="form-input" rows="2" placeholder="Dorado:2, Plateado:0"></textarea>
+            <p class="finance-note">Escribe cada color y sus unidades disponibles. Una variante con 0 quedará oculta en el catálogo público.</p>
           </div>
 
           <div class="admin-form-group">
@@ -3047,7 +3106,7 @@
               <input type="hidden" id="finance-purchase-edit-item-id" />
               <div class="admin-form-group">
                 <label for="finance-purchase-description">Descripción de compra</label>
-                <input type="text" id="finance-purchase-description" class="form-input" list="finance-purchase-descriptions" placeholder="Compra 1, Compra 2..." oninput="updateFinanceShippingDescriptions()" />
+                <input type="text" id="finance-purchase-description" class="form-input" list="finance-purchase-descriptions" placeholder="Compra 1, Compra 2..." />
                 <datalist id="finance-purchase-descriptions"></datalist>
               </div>
               <div class="admin-form-group">
@@ -3066,28 +3125,22 @@
                   <option value="variant">Precio diferente por color / variante</option>
                 </select>
                 <div id="finance-purchase-shared-cost-group" class="admin-form-group">
-                  <label for="finance-purchase-shared-cost">Valor unitario (COP)</label>
                   <input type="text" id="finance-purchase-shared-cost" class="form-input" inputmode="numeric" placeholder="Valor unitario" oninput="formatCOPInput(this); updateFinancePurchaseTotal()" />
+                  <label class="finance-field-hint" for="finance-purchase-shared-cost">Valor unitario</label>
                 </div>
                 <div id="finance-purchase-lines"></div>
-                <button type="button" class="btn-outline-sm" onclick="addFinancePurchaseLine()">Agregar otra pieza</button>
-                <p id="finance-purchase-total" class="finance-inline-metrics" aria-live="polite">Total de la compra: $0</p>
-                <p class="finance-note">Cada color guarda su propio costo. Si es un diseño nuevo, créalo primero en Inventario.</p>
+                <div class="finance-purchase-actions">
+                  <button type="button" class="btn-outline-sm" onclick="addFinancePurchaseLine()">Agregar otra pieza</button>
+                  <p id="finance-purchase-total" class="finance-inline-metrics" aria-live="polite">Total de productos: $0</p>
+                </div>
+                <p class="finance-note">Costo por pieza y variante. Crea diseños nuevos en Inventario.</p>
               </div>
               <div class="admin-form-group">
-                <label>Envíos de esta inversión</label>
-                <p class="finance-note">Asocia cada envío a una compra o pedido. Puedes elegir una descripción existente o escribirla libremente.</p>
-                <div id="finance-purchase-shipping-lines"></div>
-                <button type="button" class="btn-outline-sm" onclick="addFinanceShippingLine()">Agregar envío</button>
-                <datalist id="finance-shipping-descriptions"></datalist>
-                <p id="finance-purchase-shipping-total" class="finance-inline-metrics" aria-live="polite">Total de envíos: $0</p>
-              </div>
-              <div class="admin-form-group">
-                <label>
+                <label class="finance-checkbox-label">
                   <input type="checkbox" id="finance-purchase-add-stock" />
                   Sumar estas unidades al inventario actual
                 </label>
-                <p class="finance-note">Déjalo desmarcado si ya las agregaste en Inventario.</p>
+                <p class="finance-note">Desmárcalo si ya agregaste el stock.</p>
               </div>
               <button type="button" id="finance-purchase-save" class="primary-cta-btn" onclick="recordInventoryRestock()">Guardar inversión</button>
               <button type="button" id="finance-purchase-cancel" class="btn-outline-sm" onclick="resetFinancePurchaseForm()" hidden>Cancelar edición</button>
@@ -3109,6 +3162,27 @@
                 </div>
               </div>
             </div>
+          </div>
+          <div class="admin-card finance-shipping-card">
+            <h3>Registrar envío</h3>
+            <p class="finance-note">Asocia el envío a una compra registrada.</p>
+            <input type="hidden" id="finance-shipping-edit-description" />
+            <input type="hidden" id="finance-shipping-edit-index" />
+            <div class="finance-form-grid">
+              <div class="admin-form-group">
+                <label for="finance-shipping-purchase-id">Compra / pedido</label>
+                <select id="finance-shipping-purchase-id" class="form-input"></select>
+              </div>
+              <div class="admin-form-group">
+                <label for="finance-shipping-amount">Valor del envío (COP)</label>
+                <input type="text" id="finance-shipping-amount" class="form-input" inputmode="numeric" placeholder="Valor del envío" oninput="formatCOPInput(this)" />
+              </div>
+            </div>
+            <div class="finance-purchase-actions">
+              <button type="button" id="finance-shipping-save" class="primary-cta-btn" onclick="saveFinanceShipping()">Agregar envío</button>
+              <button type="button" id="finance-shipping-cancel" class="btn-outline-sm" onclick="resetFinanceShippingForm()" hidden>Cancelar edición</button>
+            </div>
+            <p id="finance-shipping-total" class="finance-inline-metrics finance-shipping-summary" aria-live="polite">Total de envíos: $0</p>
           </div>
         </section>
 
@@ -3208,7 +3282,6 @@
     const AUTO_ACCOUNT_PROMPT_DELAY_MS = 1000;
     const STORAGE_PRODUCTS_KEY = "isa_accessories_products_v2";
     const STORAGE_ORDERS_KEY = "isa_accessories_orders_v2";
-    const STORAGE_INVESTMENT_KEY = "isa_accessories_investment_v1";
     const STORAGE_PENDING_ORDERS_KEY = "isa_accessories_pending_orders_v1";
     const STORAGE_PENDING_STOCK_KEY = "isa_accessories_pending_stock_v1";
     const STORAGE_PENDING_ORDER_STATUS_KEY = "isa_accessories_pending_order_status_v1";
@@ -3966,6 +4039,8 @@
     }
 
     function refreshProductAvailabilityViews() {
+      if (document.getElementById("products-grid")) renderCatalog();
+      if (document.getElementById("admin-original-units")) renderAdminSalesSummary();
       document.querySelectorAll(".product-card[data-product-id]").forEach(card => {
         const product = products.find(item => item.id === card.dataset.productId);
         const stockLabel = card.querySelector(".product-stock-status");
@@ -4063,6 +4138,7 @@
         ? { ...product, stock: cloudStock.get(product.id) }
         : product);
       localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
+      renderCatalog();
       refreshProductAvailabilityViews();
       return true;
     }
@@ -5179,7 +5255,7 @@
     }
 
     function updateProductCardVariant(product, color, imageIndex) {
-      const images = getProductImages(product);
+      const images = getPublicProductImages(product);
       const validIndex = Number.isInteger(imageIndex) && images[imageIndex] ? imageIndex : 0;
       selectedCardColors[product.id] = color;
       selectedCardImageIndices[product.id] = validIndex;
@@ -5205,9 +5281,9 @@
     function selectCardColor(prodId, color, event) {
       event.stopPropagation();
       const product = products.find(item => item.id === prodId);
-      if (!product) return;
-      const imageIndex = getProductImageIndexForColor(product, color);
-      updateProductCardVariant(product, color, imageIndex >= 0 ? imageIndex : 0);
+      if (!product || getPublicVariantAvailableUnits(product, color) <= 0) return;
+      const publicImageIndex = getPublicProductImageIndexForColor(product, color);
+      updateProductCardVariant(product, color, publicImageIndex >= 0 ? publicImageIndex : 0);
     }
 
     function startProductCardSwipe(event, prodId) {
@@ -5230,15 +5306,15 @@
       if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
       const product = products.find(item => item.id === prodId);
-      const images = product ? getProductImages(product) : [];
+      const images = product ? getPublicProductImages(product) : [];
       if (!product || images.length < 2) return;
 
       const currentIndex = selectedCardImageIndices[prodId];
       const startingIndex = Number.isInteger(currentIndex) && images[currentIndex]
         ? currentIndex
-        : Math.max(0, getProductImageIndexForColor(
+        : Math.max(0, getPublicProductImageIndexForColor(
           product,
-          selectedCardColors[prodId] || getProductVariantColors(product)[0]
+          selectedCardColors[prodId] || getPublicVariantColors(product)[0]
         ));
       const direction = deltaX < 0 ? 1 : -1;
       const nextIndex = (startingIndex + direction + images.length) % images.length;
@@ -5268,10 +5344,11 @@
       const filtered = activeCategory === "Todos"
         ? products
         : products.filter(p => p.category === activeCategory);
+      const publicFiltered = filtered.filter(isPublicProductAvailable);
 
-      grid.innerHTML = filtered.map(prod => {
-        const images = getProductImages(prod);
-        const colors = getProductVariantColors(prod);
+      grid.innerHTML = publicFiltered.map(prod => {
+        const images = getPublicProductImages(prod);
+        const colors = getPublicVariantColors(prod);
         const selectedImageIndex = selectedCardImageIndices[prod.id];
         const imageColor = Number.isInteger(selectedImageIndex) && images[selectedImageIndex]
           ? getImageColor(prod, images[selectedImageIndex])
@@ -5279,11 +5356,11 @@
         const currentColor = imageColor || selectedCardColors[prod.id] || colors[0] ||
           getImageColor(prod, images[0]) || "Dorado";
         selectedCardColors[prod.id] = currentColor;
-        const colorImageIndex = getProductImageIndexForColor(prod, currentColor);
+        const colorImageIndex = getPublicProductImageIndexForColor(prod, currentColor);
         const mainImg = Number.isInteger(selectedImageIndex) && images[selectedImageIndex]
           ? images[selectedImageIndex]
           : colorImageIndex >= 0 ? images[colorImageIndex] : images[0] || "";
-        const extraPhotos = prod.images && prod.images.length > 1 ? `<span class="photo-count-badge">+${prod.images.length - 1} fotos</span>` : "";
+        const extraPhotos = images.length > 1 ? `<span class="photo-count-badge">+${images.length - 1} fotos</span>` : "";
 
         const swatchesHtml = colors.map(col => `
           <span
@@ -5330,15 +5407,15 @@
 
     function openProductDetail(prodId) {
       const prod = products.find(p => p.id === prodId);
-      if (!prod) return;
+      if (!prod || !isPublicProductAvailable(prod)) return;
 
       currentDetailProduct = prod;
-      const images = getProductImages(prod);
-      const colors = getProductVariantColors(prod);
+      const images = getPublicProductImages(prod);
+      const colors = getPublicVariantColors(prod);
       currentDetailColor = selectedCardColors[prod.id] || colors[0] ||
         getImageColor(prod, images[0]) || "Dorado";
       const savedImageIndex = selectedCardImageIndices[prod.id];
-      const colorImageIndex = getProductImageIndexForColor(prod, currentDetailColor);
+      const colorImageIndex = getPublicProductImageIndexForColor(prod, currentDetailColor);
       currentDetailPhotoIdx = Number.isInteger(savedImageIndex) && images[savedImageIndex]
         ? savedImageIndex
         : colorImageIndex >= 0 ? colorImageIndex : 0;
@@ -5363,7 +5440,7 @@
     }
 
     function renderDetailGallery() {
-      const imgs = getProductImages(currentDetailProduct);
+      const imgs = getPublicProductImages(currentDetailProduct);
       const variantName = getCurrentDetailVariantName();
       const mainImage = document.getElementById("detail-main-img");
       mainImage.src = imgs[currentDetailPhotoIdx] || "";
@@ -5386,7 +5463,7 @@
     }
 
     function setDetailPhoto(index) {
-      const images = getProductImages(currentDetailProduct);
+      const images = getPublicProductImages(currentDetailProduct);
       if (!Number.isInteger(index) || index < 0 || index >= images.length) return;
       currentDetailPhotoIdx = index;
       currentDetailColor = getImageColor(currentDetailProduct, images[index]) || currentDetailColor;
@@ -5417,14 +5494,14 @@
     }
 
     function stepDetailPhoto(dir) {
-      const len = getProductImages(currentDetailProduct).length;
+      const len = getPublicProductImages(currentDetailProduct).length;
       if (len) setDetailPhoto((currentDetailPhotoIdx + dir + len) % len);
     }
 
     function renderDetailSwatches() {
       document.getElementById("detail-color-label").textContent = currentDetailColor;
       const container = document.getElementById("detail-swatches");
-      container.innerHTML = getProductVariantColors(currentDetailProduct).map(col => `
+      container.innerHTML = getPublicVariantColors(currentDetailProduct).map(col => `
         <span
           class="swatch-dot ${normalizeColorName(col) === normalizeColorName(currentDetailColor) ? "selected" : ""}"
           style="background:${getSwatchColor(col)}"
@@ -5441,8 +5518,9 @@
     }
 
     function selectDetailColor(col) {
+      if (getPublicVariantAvailableUnits(currentDetailProduct, col) <= 0) return;
       currentDetailColor = col;
-      const foundIdx = getProductImageIndexForColor(currentDetailProduct, col);
+      const foundIdx = getPublicProductImageIndexForColor(currentDetailProduct, col);
 
       if (foundIdx !== -1) {
         currentDetailPhotoIdx = foundIdx;
@@ -5456,7 +5534,11 @@
     }
 
     function changeDetailQty(delta) {
-      currentDetailQty = Math.max(1, currentDetailQty + delta);
+      const variantStock = getPublicVariantAvailableUnits(currentDetailProduct, currentDetailColor);
+      currentDetailQty = Math.max(1, Math.min(
+        Number.isFinite(variantStock) ? variantStock : 1,
+        currentDetailQty + delta
+      ));
       document.getElementById("detail-qty").textContent = currentDetailQty;
     }
 
@@ -5470,19 +5552,21 @@
 
     function quickAddToCart(prodId) {
       const prod = products.find(p => p.id === prodId);
-      if (!prod) return;
-      const color = selectedCardColors[prod.id] || getProductVariantColors(prod)[0] || "Dorado";
-      const images = getProductImages(prod);
+      if (!prod || !isPublicProductAvailable(prod)) return;
+      const color = selectedCardColors[prod.id] || getPublicVariantColors(prod)[0] || "Dorado";
+      if (getPublicVariantAvailableUnits(prod, color) <= 0) return;
+      const images = getPublicProductImages(prod);
       const savedImageIndex = selectedCardImageIndices[prod.id];
       const imageIndex = Number.isInteger(savedImageIndex) && images[savedImageIndex]
         ? savedImageIndex
-        : getProductImageIndexForColor(prod, color);
+        : getPublicProductImageIndexForColor(prod, color);
       addItemToCart(prod, color, 1, imageIndex >= 0 ? imageIndex : 0);
       toggleCart(true);
     }
 
     function addDetailToCart() {
-      if (!currentDetailProduct) return;
+      if (!currentDetailProduct || !isPublicProductAvailable(currentDetailProduct)) return;
+      if (getPublicVariantAvailableUnits(currentDetailProduct, currentDetailColor) <= 0) return;
       addItemToCart(currentDetailProduct, currentDetailColor, currentDetailQty, currentDetailPhotoIdx);
       closeProductDetail();
       toggleCart(true);
@@ -6097,6 +6181,7 @@
       renderFinanceProfitability();
       renderFinanceSales();
       renderFinanceExpenses();
+      renderAdminSalesSummary();
       renderAdminOrders();
     }
 
@@ -6129,8 +6214,13 @@
     }
 
     function financePurchaseShippingTotal(purchase) {
-      return financePurchaseShippingLines(purchase).reduce((sum, line) =>
-        sum + Number(line.amount || 0), 0);
+      const key = normalizeFinancePurchaseDescription(purchase.description);
+      const entry = financeShippingEntriesByDescription().find(item =>
+        normalizeFinancePurchaseDescription(item.description) === key
+      );
+      return entry && entry.purchase.purchase_id === purchase.purchase_id
+        ? Number(entry.line.amount) || 0
+        : 0;
     }
 
     function financePurchaseTotal(purchase) {
@@ -6298,34 +6388,71 @@
     }
 
     function updateFinanceShippingDescriptions() {
-      const descriptions = new Set(
-        financePurchases.map(purchase => String(purchase.description || "").trim()).filter(Boolean)
-      );
-      const currentDescription = document.getElementById("finance-purchase-description").value.trim();
-      if (currentDescription) descriptions.add(currentDescription);
-      const options = Array.from(descriptions)
+      const options = financePurchaseDescriptionGroups()
+        .map(group => group.description)
         .map(description => `<option value="${escapeHtml(description)}"></option>`).join("");
       document.getElementById("finance-purchase-descriptions").innerHTML = options;
-      document.getElementById("finance-shipping-descriptions").innerHTML = options;
     }
 
-    function addFinanceShippingLine(description = "", amount = "") {
-      const container = document.getElementById("finance-purchase-shipping-lines");
-      const row = document.createElement("div");
-      row.className = "finance-shipping-line";
-      row.innerHTML = `
-        <input type="text" class="form-input finance-shipping-description" list="finance-shipping-descriptions" aria-label="Compra o pedido asociado al envío" placeholder="Compra / pedido" />
-        <input type="text" class="form-input finance-shipping-amount" inputmode="numeric" aria-label="Valor del envío en COP" placeholder="Valor del envío" oninput="formatCOPInput(this); updateFinancePurchaseTotal()" />
-        <button type="button" class="btn-outline-sm finance-shipping-remove" aria-label="Quitar envío">Quitar</button>`;
-      container.appendChild(row);
-      row.querySelector(".finance-shipping-description").value = description;
-      row.querySelector(".finance-shipping-amount").value = amount === ""
-        ? "" : formatCOPNumber(amount);
-      row.querySelector(".finance-shipping-remove").addEventListener("click", () => {
-        row.remove();
-        updateFinancePurchaseTotal();
+    function normalizeFinancePurchaseDescription(description) {
+      return String(description || "").trim().replace(/\s+/g, " ").toLocaleLowerCase("es");
+    }
+
+    function financePurchaseDescriptionGroups() {
+      const groups = new Map();
+      financePurchases.forEach(purchase => {
+        const description = String(purchase.description || "");
+        const key = normalizeFinancePurchaseDescription(description);
+        if (!key) return;
+        if (!groups.has(key)) {
+          groups.set(key, { key, description, purchases: [] });
+        }
+        groups.get(key).purchases.push(purchase);
       });
-      updateFinancePurchaseTotal();
+      return Array.from(groups.values());
+    }
+
+    function financeShippingEntriesByDescription() {
+      return financePurchaseDescriptionGroups().flatMap(group => {
+        for (const purchase of group.purchases) {
+          const lines = financePurchaseShippingLines(purchase);
+          if (lines.length) {
+            return [{
+              purchase,
+              line: lines[0],
+              index: 0,
+              description: group.description
+            }];
+          }
+        }
+        return [];
+      });
+    }
+
+    function financeShippingLinesForDescription(description) {
+      const key = normalizeFinancePurchaseDescription(description);
+      const group = financePurchaseDescriptionGroups().find(item => item.key === key);
+      if (!group) return [];
+      const entry = financeShippingEntriesByDescription()
+        .find(item => normalizeFinancePurchaseDescription(item.description) === key);
+      return entry ? [{ ...entry.line, description: group.description }] : [];
+    }
+
+    function populateFinanceShippingPurchaseSelect() {
+      const select = document.getElementById("finance-shipping-purchase-id");
+      if (!select) return;
+      const selectedKey = normalizeFinancePurchaseDescription(select.value);
+      const groups = financePurchaseDescriptionGroups();
+      const options = groups.map(group =>
+        `<option value="${escapeHtml(group.description)}">${escapeHtml(group.description)}</option>`
+      ).join("");
+      select.innerHTML = `<option value="">Elige una compra</option>${options}`;
+      const selectedGroup = groups.find(group => group.key === selectedKey);
+      if (selectedGroup) {
+        select.value = selectedGroup.description;
+      }
+      select.disabled = groups.length === 0;
+      document.getElementById("finance-shipping-save").disabled = groups.length === 0;
     }
 
     function updateFinancePurchasePricingMode() {
@@ -6349,13 +6476,8 @@
             : parseCOPInput(row.querySelector(".finance-purchase-unit-cost").value);
           return sum + quantity * (Number.isFinite(unitCost) ? unitCost : 0);
         }, 0);
-      const shippingRows = Array.from(document.querySelectorAll("#finance-purchase-shipping-lines .finance-shipping-line"));
-      const shippingTotal = shippingRows.reduce((sum, row) =>
-        sum + parseCOPInput(row.querySelector(".finance-shipping-amount").value), 0);
       document.getElementById("finance-purchase-total").textContent =
-        `Productos: ${formatCOP(total)} · Total inversión: ${formatCOP(total + shippingTotal)}`;
-      document.getElementById("finance-purchase-shipping-total").textContent =
-        `Total de envíos: ${formatCOP(shippingTotal)}`;
+        `Total de productos: ${formatCOP(total)}`;
     }
 
     function resetFinancePurchaseForm() {
@@ -6363,7 +6485,6 @@
       document.getElementById("finance-purchase-date").value = localDateValue();
       document.getElementById("finance-purchase-supplier").value = "";
       document.getElementById("finance-purchase-lines").textContent = "";
-      document.getElementById("finance-purchase-shipping-lines").textContent = "";
       document.getElementById("finance-purchase-request-id").value = "";
       document.getElementById("finance-purchase-edit-id").value = "";
       document.getElementById("finance-purchase-edit-item-id").value = "";
@@ -6374,7 +6495,6 @@
       document.getElementById("finance-purchase-save").textContent = "Guardar inversión";
       document.getElementById("finance-purchase-cancel").hidden = true;
       addFinancePurchaseLine();
-      addFinanceShippingLine();
       updateFinancePurchasePricingMode();
       updateFinanceShippingDescriptions();
     }
@@ -6386,9 +6506,9 @@
       const rows = purchases.flatMap(purchase =>
         (purchase.inventory_purchase_items || []).map(item => ({ purchase, item, kind: "product" }))
       );
-      const shippingRows = purchases.flatMap(purchase =>
-        financePurchaseShippingLines(purchase).map(line => ({ purchase, line, kind: "shipping" }))
-      );
+      const shippingRows = financeShippingEntriesByDescription()
+        .filter(entry => financeDateMatches(entry.purchase.acquired_on))
+        .map(entry => ({ ...entry, kind: "shipping" }));
       const historyRows = [
         ...rows.map(row => ({ ...row, date: String(row.purchase.acquired_on || "").slice(0, 10) })),
         ...shippingRows.map(row => ({ ...row, date: String(row.purchase.acquired_on || "").slice(0, 10) }))
@@ -6398,11 +6518,14 @@
         if (row.kind === "shipping") return `
         <tr>
           <td>${escapeHtml(String(purchase.acquired_on || "").slice(0, 10))}</td>
-          <td><strong>Envío</strong><span class="finance-history-detail">${escapeHtml(row.line.description || "Sin descripción")}</span></td>
+          <td><strong>Envío</strong><span class="finance-history-detail">${escapeHtml(row.description)}</span></td>
           <td>—</td>
           <td>—</td>
           <td>${formatCOP(row.line.amount)}</td>
-          <td><button type="button" class="btn-outline-sm" onclick="editFinancePurchase('${escapeHtml(purchase.purchase_id)}')">Editar</button></td>
+          <td>
+            <button type="button" class="btn-outline-sm" onclick="editFinanceShipping('${escapeHtml(purchase.purchase_id)}', ${row.index})">Editar</button>
+            <button type="button" class="btn-outline-sm" onclick="deleteFinanceShipping('${escapeHtml(purchase.purchase_id)}', ${row.index})">Eliminar</button>
+          </td>
         </tr>`;
         const { item } = row;
         return `
@@ -6424,6 +6547,138 @@
       document.getElementById("finance-investment-products-total").textContent = formatCOP(productsTotal);
       document.getElementById("finance-investment-shipping-total").textContent = formatCOP(shippingTotal);
       document.getElementById("finance-investment-grand-total").textContent = formatCOP(productsTotal + shippingTotal);
+      document.getElementById("finance-shipping-total").textContent = `Total de envíos: ${formatCOP(shippingTotal)}`;
+      updateFinanceShippingDescriptions();
+      populateFinanceShippingPurchaseSelect();
+      renderAdminSalesSummary();
+    }
+
+    function resetFinanceShippingForm() {
+      document.getElementById("finance-shipping-edit-description").value = "";
+      document.getElementById("finance-shipping-edit-index").value = "";
+      document.getElementById("finance-shipping-amount").value = "";
+      document.getElementById("finance-shipping-purchase-id").disabled = false;
+      document.getElementById("finance-shipping-save").textContent = "Agregar envío";
+      document.getElementById("finance-shipping-cancel").hidden = true;
+      populateFinanceShippingPurchaseSelect();
+    }
+
+    function editFinanceShipping(purchaseId, shippingIndex) {
+      const purchase = financePurchases.find(item => item.purchase_id === purchaseId);
+      const line = purchase && financePurchaseShippingLines(purchase)[shippingIndex];
+      if (!purchase || !line) {
+        alert("No se encontró el envío seleccionado. Actualiza el historial e inténtalo nuevamente.");
+        return;
+      }
+
+      populateFinanceShippingPurchaseSelect();
+      const group = financePurchaseDescriptionGroups().find(item =>
+        item.key === normalizeFinancePurchaseDescription(purchase.description)
+      );
+      if (!group) return;
+      const groupLines = financeShippingLinesForDescription(group.description);
+      if (!groupLines[shippingIndex]) return;
+      document.getElementById("finance-shipping-edit-description").value = group.description;
+      document.getElementById("finance-shipping-edit-index").value = String(shippingIndex);
+      document.getElementById("finance-shipping-purchase-id").value = group.description;
+      document.getElementById("finance-shipping-purchase-id").disabled = true;
+      document.getElementById("finance-shipping-amount").value = formatCOPNumber(groupLines[shippingIndex].amount);
+      document.getElementById("finance-shipping-save").textContent = "Guardar cambios";
+      document.getElementById("finance-shipping-cancel").hidden = false;
+      switchFinanceSection("purchases");
+      document.getElementById("finance-shipping-amount").focus();
+    }
+
+    async function saveFinanceShipping() {
+      if (!currentAdminUser || !navigator.onLine || !supabaseClient) {
+        alert("Para registrar un envío necesitas conexión y una sesión de administradora.");
+        return;
+      }
+      const description = document.getElementById("finance-shipping-purchase-id").value;
+      const amount = parseCOPInput(document.getElementById("finance-shipping-amount").value);
+      const editDescription = document.getElementById("finance-shipping-edit-description").value;
+      const editIndexValue = document.getElementById("finance-shipping-edit-index").value;
+      const editing = editDescription !== "" && editIndexValue !== "";
+      const group = financePurchaseDescriptionGroups().find(item =>
+        item.key === normalizeFinancePurchaseDescription(description)
+      );
+      const groupDescription = editing ? editDescription : group && group.description;
+      if (!group || !groupDescription || !Number.isInteger(amount) || amount <= 0 ||
+          (editing && normalizeFinancePurchaseDescription(editDescription) !== group.key)) {
+        alert("Selecciona una compra registrada e ingresa un valor de envío válido.");
+        return;
+      }
+
+      const shippingLines = financeShippingLinesForDescription(groupDescription);
+      if (editing) {
+        const index = Number(editIndexValue);
+        if (!Number.isInteger(index) || !shippingLines[index]) {
+          alert("No se encontró el envío que quieres editar. Actualiza el historial e inténtalo nuevamente.");
+          return;
+        }
+      }
+      const updatedShippingLines = [{
+        description: groupDescription,
+        amount
+      }];
+
+      const saveButton = document.getElementById("finance-shipping-save");
+      if (saveButton.disabled) return;
+      saveButton.disabled = true;
+      let result;
+      try {
+        result = await supabaseClient.rpc("set_inventory_shipping_by_description", {
+          p_description: groupDescription,
+          p_shipping_lines: updatedShippingLines
+        });
+      } catch (error) {
+        console.error("Falló la comunicación al guardar el envío.", error);
+        alert("No se pudo confirmar el envío con Supabase. Inténtalo nuevamente.");
+        saveButton.disabled = false;
+        return;
+      }
+      if (result.error) {
+        console.error("No se pudo guardar el envío.", result.error);
+        alert(result.error.message || "No se pudo guardar el envío.");
+        saveButton.disabled = false;
+        return;
+      }
+
+      resetFinanceShippingForm();
+      saveButton.disabled = false;
+      await loadFinanceData();
+    }
+
+    async function deleteFinanceShipping(purchaseId, shippingIndex) {
+      const purchase = financePurchases.find(item => item.purchase_id === purchaseId);
+      const groupLines = purchase && financeShippingLinesForDescription(purchase.description);
+      if (!purchase || !groupLines || !groupLines[shippingIndex]) {
+        alert("No se encontró el envío que quieres eliminar. Actualiza el historial e inténtalo nuevamente.");
+        return;
+      }
+      if (!confirm("¿Eliminar este envío del historial de inversiones?")) return;
+      if (!currentAdminUser || !navigator.onLine || !supabaseClient) {
+        alert("Para eliminar un envío necesitas conexión y una sesión de administradora.");
+        return;
+      }
+
+      let result;
+      try {
+        result = await supabaseClient.rpc("set_inventory_shipping_by_description", {
+          p_description: purchase.description,
+          p_shipping_lines: []
+        });
+      } catch (error) {
+        console.error("Falló la comunicación al eliminar el envío.", error);
+        alert("No se pudo confirmar la eliminación con Supabase. Inténtalo nuevamente.");
+        return;
+      }
+      if (result.error) {
+        console.error("No se pudo eliminar el envío.", result.error);
+        alert(result.error.message || "No se pudo eliminar el envío.");
+        return;
+      }
+      await loadFinanceData();
     }
 
     function renderFinanceProfitability() {
@@ -6683,19 +6938,19 @@
           unitCost: samePrice ? sharedCost : parseCOPInput(row.querySelector(".finance-purchase-unit-cost").value)
         };
       });
-      const shippingRows = Array.from(document.querySelectorAll("#finance-purchase-shipping-lines .finance-shipping-line"));
-      const shippingLines = shippingRows.map(row => ({
-        description: row.querySelector(".finance-shipping-description").value.trim(),
-        amount: parseCOPInput(row.querySelector(".finance-shipping-amount").value)
-      })).filter(line => line.description || line.amount > 0);
+      const shippingLines = editedPurchase
+        ? financeShippingLinesForDescription(editedPurchase.description).map(line => ({
+          description,
+          amount: Number(line.amount)
+        }))
+        : [];
       const itemKeys = items.map(item =>
         `${item.product && item.product.id}|${item.variant.toLocaleLowerCase("es")}`);
       if (!description || !acquiredOn || !items.length ||
           items.some(item => !item.product || !Number.isInteger(item.quantity) || item.quantity <= 0 ||
             !Number.isInteger(item.unitCost) || item.unitCost <= 0) ||
-          shippingLines.some(line => !line.description || !Number.isInteger(line.amount) || line.amount <= 0) ||
           new Set(itemKeys).size !== itemKeys.length) {
-        alert("Completa la descripción, fecha, cada línea de producto y los envíos con descripción y valor válido. No repitas la misma variante en una compra.");
+        alert("Completa la descripción, fecha y cada línea de producto. No repitas la misma variante en una compra.");
         return;
       }
 
@@ -6811,7 +7066,6 @@
       document.getElementById("finance-purchase-shared-cost").value = samePrice && items.length
         ? formatCOPNumber(items[0].unit_cost) : "";
       document.getElementById("finance-purchase-lines").textContent = "";
-      document.getElementById("finance-purchase-shipping-lines").textContent = "";
       items.forEach(item => {
         addFinancePurchaseLine();
         const rows = document.querySelectorAll("#finance-purchase-lines .finance-purchase-line");
@@ -6821,12 +7075,6 @@
         row.querySelector(".finance-purchase-quantity").value = item.quantity;
         row.querySelector(".finance-purchase-unit-cost").value = formatCOPNumber(item.unit_cost);
       });
-      const shippingLines = financePurchaseShippingLines(purchase);
-      if (shippingLines.length) {
-        shippingLines.forEach(line => addFinanceShippingLine(line.description || "", line.amount));
-      } else {
-        addFinanceShippingLine();
-      }
       document.getElementById("finance-purchase-request-id").value = "";
       document.getElementById("finance-purchase-save").textContent = "Guardar cambios";
       document.getElementById("finance-purchase-cancel").hidden = false;
@@ -6900,7 +7148,8 @@
               margin_percent: null,
               add_to_stock: Boolean(purchase.stock_added)
             })),
-            p_shipping_lines: financePurchaseShippingLines(purchase)
+            p_shipping_lines: financeShippingLinesForDescription(purchase.description)
+              .map(line => ({ description: purchase.description, amount: Number(line.amount) }))
           })
           : await supabaseClient.rpc("delete_inventory_purchase", {
             p_purchase_id: purchaseId
@@ -7106,50 +7355,232 @@
       return Number.isFinite(units) && units >= 0 ? units : 1;
     }
 
-    function calculateProjectedSales() {
-      return products.reduce((total, product) => {
-        const price = Number(product.price);
-        return Number.isFinite(price)
-          ? total + price * getProductAvailableUnits(product)
-          : total;
-      }, 0);
+    function getPublicVariantStockMap(product) {
+      const stockMaps = [
+        product.variantStocks,
+        product.variant_stock,
+        product.variantQuantities,
+        product.variant_quantities,
+        product.colorStocks,
+        product.color_stock,
+        product.colorQuantities,
+        product.stocksByVariant,
+        product.variantInventory
+      ].filter(value => value && typeof value === "object");
+
+      const result = new Map();
+      stockMaps.forEach(value => {
+        if (Array.isArray(value)) {
+          value.forEach(entry => {
+            if (!entry || typeof entry !== "object") return;
+            const name = entry.variant_name || entry.variantName || entry.color ||
+              entry.name || entry.variant || "";
+            const quantity = entry.quantity ?? entry.stock ?? entry.availableQuantity ??
+              entry.available_quantity ?? entry.units;
+            if (name && Number.isFinite(Number(quantity))) {
+              result.set(normalizeColorName(name), Math.max(0, Number(quantity)));
+            }
+          });
+        } else {
+          Object.entries(value).forEach(([name, quantity]) => {
+            if (typeof quantity === "object" && quantity !== null) {
+              quantity = quantity.quantity ?? quantity.stock ??
+                quantity.availableQuantity ?? quantity.available_quantity ?? quantity.units;
+            }
+            if (name && Number.isFinite(Number(quantity))) {
+              result.set(normalizeColorName(name), Math.max(0, Number(quantity)));
+            }
+          });
+        }
+      });
+      return result;
+    }
+
+    function getPublicVariantAvailableUnits(product, color) {
+      if (!product || getProductAvailableUnits(product) <= 0) return 0;
+      const stockMap = getPublicVariantStockMap(product);
+      if (!stockMap.size) return getProductAvailableUnits(product);
+      if (!color) return Array.from(stockMap.values()).reduce((sum, quantity) => sum + quantity, 0);
+      return stockMap.get(normalizeColorName(color)) || 0;
+    }
+
+    function isPublicProductAvailable(product) {
+      if (!product) return false;
+      if (getProductAvailableUnits(product) <= 0) return false;
+      const stockMap = getPublicVariantStockMap(product);
+      if (!stockMap.size) return true;
+      return Array.from(stockMap.values()).some(quantity => quantity > 0);
+    }
+
+    function getPublicVariantColors(product) {
+      const allColors = getProductVariantColors(product);
+      if (getProductAvailableUnits(product) <= 0) return [];
+      const stockMap = getPublicVariantStockMap(product);
+      if (!stockMap.size) return allColors;
+      return allColors.filter(color => getPublicVariantAvailableUnits(product, color) > 0);
+    }
+
+    function getPublicProductImages(product) {
+      if (!product || getProductAvailableUnits(product) <= 0) return [];
+      const allImages = getProductImages(product);
+      const availableColors = getPublicVariantColors(product);
+      const stockMap = getPublicVariantStockMap(product);
+      if (!stockMap.size || !availableColors.length) return allImages;
+
+      return allImages.filter(image => {
+        const imageColor = getImageColor(product, image);
+        if (!imageColor) return true;
+        return availableColors.some(color =>
+          normalizeColorName(color) === normalizeColorName(imageColor)
+        );
+      });
+    }
+
+    function getPublicProductImageIndexForColor(product, color) {
+      const images = getPublicProductImages(product);
+      return images.findIndex(image =>
+        normalizeColorName(getImageColor(product, image)) === normalizeColorName(color)
+      );
+    }
+
+    function parseAdminVariantStock(value) {
+      const result = {};
+      String(value || "").split(/[,;\n]/).forEach(entry => {
+        const separatorIndex = entry.indexOf(":");
+        if (separatorIndex < 1) return;
+        const name = entry.slice(0, separatorIndex).trim();
+        const quantity = Number(entry.slice(separatorIndex + 1).trim());
+        if (name && Number.isInteger(quantity) && quantity >= 0) {
+          result[name] = quantity;
+        }
+      });
+      return result;
+    }
+
+    function calculateAdminInventoryMetrics() {
+      const purchasedUnitsByProduct = new Map();
+      const purchasedCostByProduct = new Map();
+      const soldUnitsByProduct = new Map();
+
+      (Array.isArray(financePurchases) ? financePurchases : []).forEach(purchase => {
+        (purchase.inventory_purchase_items || []).forEach(item => {
+          const productId = item.product_id;
+          if (!productId) return;
+          const quantity = Number(item.quantity) || 0;
+          const totalCost = quantity * (Number(item.unit_cost) || 0);
+          purchasedUnitsByProduct.set(
+            productId,
+            (purchasedUnitsByProduct.get(productId) || 0) + quantity
+          );
+          const prior = purchasedCostByProduct.get(productId) || { quantity: 0, totalCost: 0 };
+          purchasedCostByProduct.set(productId, {
+            quantity: prior.quantity + quantity,
+            totalCost: prior.totalCost + totalCost
+          });
+        });
+      });
+
+      (Array.isArray(financeSales) ? financeSales : []).forEach(sale => {
+        (sale.sale_items || []).forEach(item => {
+          if (!item.product_id) return;
+          soldUnitsByProduct.set(
+            item.product_id,
+            (soldUnitsByProduct.get(item.product_id) || 0) + (Number(item.quantity) || 0)
+          );
+        });
+      });
+
+      let originalUnits = 0;
+      let originalSales = 0;
+      let currentUnits = 0;
+      let currentSales = 0;
+      let remainingProfit = 0;
+      let remainingProfitIncomplete = false;
+
+      products.forEach(product => {
+        const current = getProductAvailableUnits(product);
+        const purchased = purchasedUnitsByProduct.get(product.id) || 0;
+        const sold = soldUnitsByProduct.get(product.id) || 0;
+        const cost = financeProductCosts.find(item => item.product_id === product.id);
+        const historicalCost = purchasedCostByProduct.get(product.id);
+        const purchaseAverage = historicalCost && historicalCost.quantity > 0
+          ? historicalCost.totalCost / historicalCost.quantity
+          : null;
+        const price = Number(product.price) || 0;
+        const original = Math.max(purchased, sold + current);
+        const trackedUnits = cost ? Math.min(current, Math.max(0, Number(cost.tracked_quantity) || 0)) : 0;
+        const trackedAverage = cost && Number(cost.average_unit_cost) > 0
+          ? Number(cost.average_unit_cost)
+          : null;
+        let costedUnits = 0;
+        if (trackedAverage !== null && trackedUnits > 0) {
+          remainingProfit += (price - trackedAverage) * trackedUnits;
+          costedUnits += trackedUnits;
+        }
+        const untrackedUnits = current - trackedUnits;
+        if (untrackedUnits > 0 && purchaseAverage !== null) {
+          remainingProfit += (price - purchaseAverage) * untrackedUnits;
+          costedUnits += untrackedUnits;
+        }
+        if (costedUnits < current) remainingProfitIncomplete = true;
+
+        originalUnits += original;
+        originalSales += original * price;
+        currentUnits += current;
+        currentSales += current * price;
+      });
+
+      let realizedSales = 0;
+      let realizedProfit = 0;
+      let realizedProfitIncomplete = false;
+      (Array.isArray(financeSales) ? financeSales : []).forEach(sale => {
+        realizedSales += Number(sale.total_revenue) || 0;
+        if (sale.gross_profit !== null && sale.gross_profit !== undefined) {
+          realizedProfit += Number(sale.gross_profit) || 0;
+          return;
+        }
+
+        realizedProfitIncomplete = true;
+        const saleItems = Array.isArray(sale.sale_items) ? sale.sale_items : [];
+        if (saleItems.length) {
+          saleItems.forEach(item => {
+            const knownQuantity = Math.max(0, Number(item.known_cost_quantity) || 0);
+            const unitPrice = Number(item.unit_sale_price) || 0;
+            const unitCost = Number(item.unit_cost_snapshot) || 0;
+            realizedProfit += knownQuantity * (unitPrice - unitCost);
+          });
+        }
+      });
+
+      return {
+        originalUnits,
+        originalSales,
+        currentUnits,
+        currentSales,
+        realizedSales,
+        realizedProfit,
+        realizedProfitIncomplete,
+        remainingProfit,
+        remainingProfitIncomplete
+      };
     }
 
     function renderAdminSalesSummary() {
-      const savedInvestment = localStorage.getItem(STORAGE_INVESTMENT_KEY);
-      const parsedInvestment = savedInvestment === null ? 0 : Number(savedInvestment);
-      const investment = Number.isFinite(parsedInvestment) && parsedInvestment >= 0
-        ? Math.round(parsedInvestment)
-        : 0;
-      const projectedSales = calculateProjectedSales();
-
-      document.getElementById("admin-investment").value = formatCOPNumber(investment);
-      document.getElementById("admin-projected-sales").textContent = formatCOP(projectedSales);
-      document.getElementById("admin-estimated-profit").textContent = formatCOP(projectedSales - investment);
-    }
-
-    function updateAdminInvestment(value) {
-      const parsedInvestment = parseCOPInput(value);
-      const investment = Number.isFinite(parsedInvestment) ? Math.max(parsedInvestment, 0) : 0;
-      try {
-        localStorage.setItem(STORAGE_INVESTMENT_KEY, String(investment));
-      } catch (error) {
-        alert("No se pudo guardar el valor invertido. Intenta nuevamente.");
-        return;
-      }
-
-      document.getElementById("admin-estimated-profit").textContent = formatCOP(calculateProjectedSales() - investment);
-    }
-
-    function normalizeAdminInvestment(input) {
-      const value = parseCOPInput(input.value);
-      input.value = Number.isFinite(value) ? formatCOPNumber(Math.max(value, 0)) : "0";
-      updateAdminInvestment(input.value);
-    }
-
-    function formatAdminInvestment(input) {
-      formatCOPInput(input);
-      updateAdminInvestment(input.value);
+      const metrics = calculateAdminInventoryMetrics();
+      document.getElementById("admin-original-units").textContent =
+        metrics.originalUnits.toLocaleString("es-CO");
+      document.getElementById("admin-current-units").textContent =
+        metrics.currentUnits.toLocaleString("es-CO");
+      document.getElementById("admin-original-sales").textContent = formatCOP(metrics.originalSales);
+      document.getElementById("admin-current-sales").textContent = formatCOP(metrics.currentSales);
+      document.getElementById("admin-realized-sales").textContent = formatCOP(metrics.realizedSales);
+      document.getElementById("admin-realized-profit").textContent =
+        `${metrics.realizedProfitIncomplete ? "Parcial · " : ""}${formatCOP(metrics.realizedProfit)}`;
+      document.getElementById("admin-remaining-profit").textContent =
+        `${metrics.remainingProfitIncomplete ? "Parcial · " : ""}${formatCOP(metrics.remainingProfit)}`;
+      const investmentTotal = (Array.isArray(financePurchases) ? financePurchases : [])
+        .reduce((sum, purchase) => sum + financePurchaseTotal(purchase), 0);
+      document.getElementById("admin-registered-investment").textContent = formatCOP(investmentTotal);
     }
 
     function renderAdminProducts() {
@@ -7499,6 +7930,8 @@
       const stock = Number(stockInput);
       const material = document.getElementById("prod-material").value.trim();
       const colors = document.getElementById("prod-colors").value.split(",").map(color => color.trim().replace(/\s+/g, " ")).filter(Boolean);
+      const variantStockValue = document.getElementById("prod-variant-stock").value.trim();
+      const variantStocks = parseAdminVariantStock(variantStockValue);
       const description = document.getElementById("prod-desc").value.trim();
       let images = getProductImageUrlLines();
       const imageCount = images.length + pendingProductImageFiles.length;
@@ -7567,6 +8000,11 @@
         description,
         images
       };
+      if (Object.keys(variantStocks).length) {
+        productObj.variantStocks = variantStocks;
+      } else {
+        delete productObj.variantStocks;
+      }
       if (modelLabels.length) productObj.modelLabels = modelLabels;
       else delete productObj.modelLabels;
 
@@ -7713,6 +8151,14 @@
       document.getElementById("prod-material").value = p.material || "";
       document.getElementById("prod-colors").value =
         (Array.isArray(p.colors) ? p.colors : []).join(", ");
+      const variantStocks = getPublicVariantStockMap(p);
+      document.getElementById("prod-variant-stock").value = Array.from(variantStocks.entries())
+        .map(([name, quantity]) => {
+          const originalName = (p.colors || []).find(color =>
+            normalizeColorName(color) === name
+          ) || name;
+          return `${originalName}:${quantity}`;
+        }).join(", ");
       document.getElementById("prod-desc").value = p.description || "";
       const imageSources = getProductImages(p);
       document.getElementById("prod-images").value = imageSources.join("\n");
@@ -7749,6 +8195,7 @@
       document.getElementById("prod-margin").value = "";
       document.getElementById("prod-unit-profit").textContent = "—";
       document.getElementById("prod-colors").value = "";
+      document.getElementById("prod-variant-stock").value = "";
       document.getElementById("prod-desc").value = "";
       document.getElementById("prod-images").value = "";
       document.getElementById("prod-image-models").value = "";

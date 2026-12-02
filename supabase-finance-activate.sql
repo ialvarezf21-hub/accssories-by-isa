@@ -3,6 +3,16 @@ begin;
 alter table public.inventory_purchases
   add column if not exists shipping_lines jsonb not null default '[]'::jsonb;
 
+alter table public.orders
+  add column if not exists delivery_fee numeric(12, 2) not null default 0;
+
+update public.sales s
+set total_revenue = o.total + coalesce(o.delivery_fee, 0)
+from public.orders o
+where s.order_id = o.id
+  and coalesce(o.delivery_fee, 0) > 0
+  and s.total_revenue = o.total;
+
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)
 on conflict (id) do nothing;
@@ -329,7 +339,11 @@ begin
   end if;
 
   insert into public.sales (order_id, total_revenue, created_by)
-  values (p_order_id, v_order.total, auth.uid())
+  values (
+    p_order_id,
+    v_order.total + coalesce(v_order.delivery_fee, 0),
+    auth.uid()
+  )
   returning sale_id into v_sale_id;
 
   for v_line in

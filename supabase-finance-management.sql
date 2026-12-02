@@ -7,6 +7,74 @@ alter table public.inventory_purchases
 alter table public.inventory_purchases
   add column if not exists shipping_lines jsonb not null default '[]'::jsonb;
 
+with purchase_groups as (
+  select
+    p.purchase_id,
+    lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g')) as description_key,
+    first_value(p.purchase_id) over (
+      partition by lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g'))
+      order by p.acquired_on, p.purchase_id
+    ) as group_purchase_id,
+    first_value(p.description) over (
+      partition by lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g'))
+      order by p.acquired_on, p.purchase_id
+    ) as group_description
+  from public.inventory_purchases p
+  where pg_catalog.btrim(p.description) <> ''
+),
+shipping_candidates as (
+  select
+    g.description_key,
+    line.value as shipping_line,
+    row_number() over (
+      partition by g.description_key
+      order by p.acquired_on, p.purchase_id, line.ordinality
+    ) as line_number
+  from public.inventory_purchases p
+  join purchase_groups g on g.purchase_id = p.purchase_id
+  cross join lateral pg_catalog.jsonb_array_elements(
+    case
+      when pg_catalog.jsonb_typeof(p.shipping_lines) = 'array' then p.shipping_lines
+      else '[]'::jsonb
+    end
+  ) with ordinality as line(value, ordinality)
+),
+group_shipping as (
+  select distinct on (g.description_key)
+    g.description_key,
+    g.group_purchase_id,
+    g.group_description,
+    c.shipping_line
+  from purchase_groups g
+  left join shipping_candidates c
+    on c.description_key = g.description_key
+   and c.line_number = 1
+  order by g.description_key, g.purchase_id
+)
+update public.inventory_purchases p
+set shipping_lines = case
+  when p.purchase_id = g.group_purchase_id and g.shipping_line is not null
+    then pg_catalog.jsonb_build_array(pg_catalog.jsonb_set(
+      g.shipping_line,
+      '{description}',
+      pg_catalog.to_jsonb(g.group_description),
+      true
+    ))
+  else '[]'::jsonb
+end
+from group_shipping g
+where lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g')) = g.description_key
+  and p.shipping_lines is distinct from case
+    when p.purchase_id = g.group_purchase_id and g.shipping_line is not null
+      then pg_catalog.jsonb_build_array(pg_catalog.jsonb_set(
+        g.shipping_line,
+        '{description}',
+        pg_catalog.to_jsonb(g.group_description),
+        true
+      ))
+    else '[]'::jsonb
+  end;
+
 alter table public.inventory_purchase_items
   add column if not exists variant_label text not null default '';
 
@@ -448,6 +516,7 @@ declare
   v_item record;
   v_stock integer;
   v_product_id text;
+  v_shipping_owner_id uuid;
   v_affected_products text[];
 begin
   if not public.is_inventory_admin() then
@@ -457,6 +526,22 @@ begin
   where p.purchase_id = p_purchase_id for update;
   if not found then
     raise exception 'No existe la inversión que intentas eliminar.';
+  end if;
+  if pg_catalog.jsonb_typeof(v_purchase.shipping_lines) = 'array'
+     and pg_catalog.jsonb_array_length(v_purchase.shipping_lines) > 0 then
+    select p.purchase_id into v_shipping_owner_id
+    from public.inventory_purchases p
+    where p.purchase_id <> p_purchase_id
+      and lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g'))
+          = lower(pg_catalog.regexp_replace(pg_catalog.btrim(v_purchase.description), '[[:space:]]+', ' ', 'g'))
+    order by p.acquired_on, p.purchase_id
+    limit 1
+    for update;
+    if found then
+      update public.inventory_purchases
+      set shipping_lines = v_purchase.shipping_lines
+      where purchase_id = v_shipping_owner_id;
+    end if;
   end if;
   select array_agg(ids.product_id order by ids.product_id) into v_affected_products
   from (
@@ -613,10 +698,21 @@ set search_path to ''
 as $function$
 declare
   v_purchase_id uuid;
+  v_old_description text;
   v_shipping_lines jsonb := coalesce(p_shipping_lines, '[]'::jsonb);
 begin
   if not public.is_inventory_admin() then
     raise exception 'Se requiere una cuenta administradora.';
+  end if;
+  select p.description into v_old_description
+  from public.inventory_purchases p
+  where p.purchase_id = p_purchase_id
+  for update;
+  if not found then
+    raise exception 'No existe la inversión que intentas editar.';
+  end if;
+  if p_description is null or pg_catalog.btrim(p_description) = '' then
+    raise exception 'La descripción de la compra no es válida.';
   end if;
   if pg_catalog.jsonb_typeof(v_shipping_lines) <> 'array'
      or exists (
@@ -630,14 +726,94 @@ begin
      ) then
     raise exception 'Los datos de los envíos no son válidos.';
   end if;
+  if lower(pg_catalog.regexp_replace(pg_catalog.btrim(v_old_description), '[[:space:]]+', ' ', 'g'))
+       <> lower(pg_catalog.regexp_replace(pg_catalog.btrim(p_description), '[[:space:]]+', ' ', 'g'))
+     and exists (
+       select 1
+       from public.inventory_purchases p
+       where lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g'))
+             = lower(pg_catalog.regexp_replace(pg_catalog.btrim(p_description), '[[:space:]]+', ' ', 'g'))
+         and lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g'))
+             <> lower(pg_catalog.regexp_replace(pg_catalog.btrim(v_old_description), '[[:space:]]+', ' ', 'g'))
+     ) then
+    raise exception 'Ya existe otra compra con esa descripción. Usa una descripción distinta para renombrar este grupo.';
+  end if;
 
   v_purchase_id := public.update_inventory_purchase(
     p_purchase_id, p_description, p_acquired_on, p_supplier, p_add_to_stock, p_items
   );
   update public.inventory_purchases
-  set shipping_lines = v_shipping_lines
-  where purchase_id = v_purchase_id;
+  set description = pg_catalog.btrim(p_description),
+      shipping_lines = '[]'::jsonb
+  where purchase_id = v_purchase_id
+     or lower(pg_catalog.regexp_replace(pg_catalog.btrim(description), '[[:space:]]+', ' ', 'g'))
+        = lower(pg_catalog.regexp_replace(pg_catalog.btrim(v_old_description), '[[:space:]]+', ' ', 'g'));
+  perform public.set_inventory_shipping_by_description(
+    pg_catalog.btrim(p_description),
+    v_shipping_lines
+  );
   return v_purchase_id;
+end;
+$function$;
+
+create or replace function public.set_inventory_shipping_by_description(
+  p_description text,
+  p_shipping_lines jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $function$
+declare
+  v_shipping_lines jsonb := p_shipping_lines;
+  v_description_key text;
+  v_group_purchase_id uuid;
+  v_amount numeric;
+  v_group_lines jsonb := '[]'::jsonb;
+begin
+  if not public.is_inventory_admin() then
+    raise exception 'Se requiere una cuenta administradora.';
+  end if;
+  if p_description is null or pg_catalog.btrim(p_description) = ''
+     or v_shipping_lines is null
+     or pg_catalog.jsonb_typeof(v_shipping_lines) <> 'array' then
+    raise exception 'Los datos de los envíos no son válidos.';
+  end if;
+  if pg_catalog.jsonb_array_length(v_shipping_lines) > 1 then
+    raise exception 'Solo se permite un envío por descripción de compra.';
+  end if;
+  if pg_catalog.jsonb_array_length(v_shipping_lines) = 1 then
+    select shipping.amount into v_amount
+    from pg_catalog.jsonb_to_recordset(v_shipping_lines) as shipping(description text, amount numeric);
+    if v_amount is null or v_amount <= 0 or v_amount <> pg_catalog.trunc(v_amount) then
+      raise exception 'El valor del envío no es válido.';
+    end if;
+    v_group_lines := pg_catalog.jsonb_build_array(pg_catalog.jsonb_build_object(
+      'description', p_description,
+      'amount', v_amount
+    ));
+  end if;
+
+  v_description_key := lower(pg_catalog.regexp_replace(pg_catalog.btrim(p_description), '[[:space:]]+', ' ', 'g'));
+  select p.purchase_id into v_group_purchase_id
+  from public.inventory_purchases p
+  where lower(pg_catalog.regexp_replace(pg_catalog.btrim(p.description), '[[:space:]]+', ' ', 'g'))
+        = v_description_key
+  order by p.acquired_on, p.purchase_id
+  limit 1
+  for update;
+  if not found then
+    raise exception 'No existe una compra con esa descripción.';
+  end if;
+
+  update public.inventory_purchases
+  set shipping_lines = case
+    when purchase_id = v_group_purchase_id then v_group_lines
+    else '[]'::jsonb
+  end
+  where lower(pg_catalog.regexp_replace(pg_catalog.btrim(description), '[[:space:]]+', ' ', 'g'))
+        = v_description_key;
 end;
 $function$;
 
@@ -657,6 +833,8 @@ revoke all on function public.record_inventory_purchase_with_shipping(uuid, text
   from public, anon, authenticated;
 revoke all on function public.update_inventory_purchase_with_shipping(uuid, text, date, text, boolean, jsonb, jsonb)
   from public, anon, authenticated;
+revoke all on function public.set_inventory_shipping_by_description(text, jsonb)
+  from public, anon, authenticated;
 grant execute on function public.record_inventory_purchase(uuid, text, text, date, text, jsonb)
   to authenticated;
 grant execute on function public.update_inventory_purchase(uuid, text, date, text, boolean, jsonb)
@@ -670,6 +848,8 @@ grant execute on function public.delete_business_expense(uuid)
 grant execute on function public.record_inventory_purchase_with_shipping(uuid, text, text, date, text, jsonb, jsonb)
   to authenticated;
 grant execute on function public.update_inventory_purchase_with_shipping(uuid, text, date, text, boolean, jsonb, jsonb)
+  to authenticated;
+grant execute on function public.set_inventory_shipping_by_description(text, jsonb)
   to authenticated;
 
 commit;
