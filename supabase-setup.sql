@@ -4,6 +4,19 @@ create table if not exists public.product_stock (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.product_catalog (
+  product_id text primary key,
+  product jsonb not null
+    check (jsonb_typeof(product) = 'object' and product ->> 'id' = product_id),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.product_catalog_state (
+  singleton boolean primary key default true check (singleton),
+  initialized boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.orders (
   id text primary key,
   created_at timestamptz not null default now(),
@@ -25,6 +38,8 @@ create table if not exists public.admin_users (
 grant usage on schema public to anon, authenticated;
 
 alter table public.product_stock enable row level security;
+alter table public.product_catalog enable row level security;
+alter table public.product_catalog_state enable row level security;
 alter table public.orders enable row level security;
 alter table public.admin_users enable row level security;
 
@@ -70,6 +85,50 @@ create policy "Admins can delete product stock"
   to authenticated
   using (public.is_inventory_admin());
 
+drop policy if exists "Public can read product catalog" on public.product_catalog;
+create policy "Public can read product catalog"
+  on public.product_catalog for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can insert product catalog" on public.product_catalog;
+create policy "Admins can insert product catalog"
+  on public.product_catalog for insert
+  to authenticated
+  with check (public.is_inventory_admin());
+
+drop policy if exists "Admins can update product catalog" on public.product_catalog;
+create policy "Admins can update product catalog"
+  on public.product_catalog for update
+  to authenticated
+  using (public.is_inventory_admin())
+  with check (public.is_inventory_admin());
+
+drop policy if exists "Admins can delete product catalog" on public.product_catalog;
+create policy "Admins can delete product catalog"
+  on public.product_catalog for delete
+  to authenticated
+  using (public.is_inventory_admin());
+
+drop policy if exists "Admins can read product catalog state" on public.product_catalog_state;
+create policy "Admins can read product catalog state"
+  on public.product_catalog_state for select
+  to authenticated
+  using (public.is_inventory_admin());
+
+drop policy if exists "Admins can initialize product catalog state" on public.product_catalog_state;
+create policy "Admins can initialize product catalog state"
+  on public.product_catalog_state for insert
+  to authenticated
+  with check (public.is_inventory_admin());
+
+drop policy if exists "Admins can update product catalog state" on public.product_catalog_state;
+create policy "Admins can update product catalog state"
+  on public.product_catalog_state for update
+  to authenticated
+  using (public.is_inventory_admin())
+  with check (public.is_inventory_admin());
+
 drop policy if exists "Customers can create pending orders" on public.orders;
 create policy "Customers can create pending orders"
   on public.orders for insert
@@ -109,6 +168,9 @@ create policy "Admins can read their own allowlist entry"
 
 grant select on public.product_stock to anon, authenticated;
 grant insert, update, delete on public.product_stock to authenticated;
+grant select on public.product_catalog to anon, authenticated;
+grant insert, update, delete on public.product_catalog to authenticated;
+grant select, insert, update on public.product_catalog_state to authenticated;
 grant insert on public.orders to anon;
 grant select, insert, update, delete on public.orders to authenticated;
 grant select on public.admin_users to authenticated;
@@ -172,6 +234,15 @@ begin
       and tablename = 'product_stock'
   ) then
     execute 'alter publication supabase_realtime add table public.product_stock';
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'product_catalog'
+  ) then
+    execute 'alter publication supabase_realtime add table public.product_catalog';
   end if;
 
   if not exists (
