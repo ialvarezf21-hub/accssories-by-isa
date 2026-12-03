@@ -3063,7 +3063,7 @@
               <option value="Perla"></option>
             </datalist>
             <button type="button" class="admin-product-variant-add" onclick="addAdminProductVariant()">+ Agregar bolita de color</button>
-            <p class="finance-note">Elige o escribe los tonos, asocia su foto y define su stock abajo. Las variantes bicolor se muestran mitad y mitad; las que tengan stock 0 se ocultan.</p>
+            <p class="finance-note">Elige o escribe los tonos y asocia una foto por fila. Repite el color en otra fila para añadir más fotos sin duplicar su bolita. Las variantes bicolor se muestran mitad y mitad; las que tengan stock 0 se ocultan.</p>
           </div>
 
           <div class="admin-form-group">
@@ -4272,11 +4272,7 @@
           id: String(product.id),
           images,
           colors: Array.isArray(product.colors) ? product.colors.slice() : [],
-          colorImages: Object.fromEntries(
-            Object.entries(product.colorImages || {})
-              .filter(([, image]) => typeof image === "string" && imageSet.has(image.trim()))
-              .map(([color, image]) => [color, image.trim()])
-          ),
+          colorImages: filterProductColorImages(product.colorImages, imageSet),
           variantStocks: product.variantStocks && typeof product.variantStocks === "object"
             ? { ...product.variantStocks }
             : {}
@@ -4300,11 +4296,7 @@
         id: String(row.product_id),
         images,
         colors: Array.isArray(cloudProduct.colors) ? cloudProduct.colors.slice() : [],
-        colorImages: Object.fromEntries(
-          Object.entries(cloudProduct.colorImages || {})
-            .filter(([, image]) => typeof image === "string" && imageSet.has(image.trim()))
-            .map(([color, image]) => [color, image.trim()])
-        ),
+        colorImages: filterProductColorImages(cloudProduct.colorImages, imageSet),
         variantStocks: cloudProduct.variantStocks && typeof cloudProduct.variantStocks === "object"
           ? { ...cloudProduct.variantStocks }
           : {}
@@ -4831,14 +4823,36 @@
       return "var(--gold-swatch)";
     }
 
-    function getProductColorImage(product, color) {
+    function getColorImageSources(value) {
+      const sources = Array.isArray(value) ? value : [value];
+      return Array.from(new Set(sources
+        .filter(image => typeof image === "string" && image.trim())
+        .map(image => image.trim())));
+    }
+
+    function filterProductColorImages(colorImages, imageSet) {
+      return Object.fromEntries(Object.entries(colorImages || {}).reduce((entries, [color, value]) => {
+        const validImages = getColorImageSources(value).filter(image => imageSet.has(image));
+        if (validImages.length) {
+          entries.push([color, Array.isArray(value) ? validImages : validImages[0]]);
+        }
+        return entries;
+      }, []));
+    }
+
+    function getProductColorImages(product, color) {
       const colorKey = Object.keys(product.colorImages || {}).find(
         key => normalizeColorName(key) === normalizeColorName(color)
       );
-      const image = colorKey ? product.colorImages[colorKey] : "";
-      if (typeof image === "string" && getProductImages(product).includes(image.trim())) {
-        return image.trim();
-      }
+      if (!colorKey) return [];
+      const availableImages = new Set(getProductImages(product));
+      return getColorImageSources(product.colorImages[colorKey])
+        .filter(image => availableImages.has(image));
+    }
+
+    function getProductColorImage(product, color) {
+      const images = getProductColorImages(product, color);
+      if (images.length) return images[0];
       const colors = getProductVariantColors(product);
       return colors.length === 1 &&
         normalizeColorName(colors[0]) === normalizeColorName(color)
@@ -4856,7 +4870,9 @@
 
     function getProductVariantColors(product) {
       if (Array.isArray(product.colors)) {
-        return product.colors.filter(color => String(color || "").trim());
+        return Array.from(new Map(product.colors
+          .filter(color => String(color || "").trim())
+          .map(color => [normalizeColorName(color), color])).values());
       }
       const colors = [];
       getProductImages(product).forEach(image => {
@@ -4898,7 +4914,7 @@
     function getImageColor(product, image) {
       if (!image) return "";
       const entry = Object.entries(product.colorImages || {}).find(([, source]) =>
-        typeof source === "string" && source.trim() === image.trim()
+        getColorImageSources(source).includes(image.trim())
       );
       if (entry) return entry[0];
 
@@ -8462,7 +8478,10 @@
       const stock = Number(stockInput);
       const material = document.getElementById("prod-material").value.trim();
       let variants = getAdminProductVariants();
-      const colors = variants.map(variant => variant.color);
+      const colors = Array.from(new Map(variants.map(variant => [
+        normalizeColorName(variant.color),
+        variant.color
+      ])).values());
       if (variants.some(variant =>
         variant.isBicolor && (!variant.color1 || !variant.color2)
       )) {
@@ -8484,17 +8503,12 @@
       const marginInput = document.getElementById("prod-margin").value.trim();
       const unitCost = parseCOPInput(unitCostInput);
       const margin = Number(marginInput);
-      const uniqueColors = new Set(colors.map(normalizeColorName));
       if (!name || !Number.isInteger(price) || price <= 0 || imageCount === 0 ||
           (modelLabels.length && (modelLabels.length !== imageCount || modelLabels.some(label => !label))) ||
           !stockInput || !Number.isInteger(stock) || stock < 0 ||
           (isNewProduct && (!unitCostInput || !Number.isInteger(unitCost) || unitCost <= 0 ||
             !marginInput || !Number.isFinite(margin) || margin < 0 || stock <= 0))) {
         alert("Completa nombre, precio entero en pesos, unidades e imagen; para piezas nuevas también indica compra y ganancia. Si agregas etiquetas, usa una por foto.");
-        return;
-      }
-      if (uniqueColors.size !== colors.length) {
-        alert("Cada bolita debe tener un nombre de color diferente.");
         return;
       }
 
@@ -8546,6 +8560,18 @@
 
       const stockChanged = Boolean(existingProduct &&
         stock !== getProductAvailableUnits(existingProduct));
+      const colorImages = Object.create(null);
+      variants.forEach(variant => {
+        if (!variant.image || !images.includes(variant.image)) return;
+        const color = colors.find(existingColor =>
+          normalizeColorName(existingColor) === normalizeColorName(variant.color)
+        );
+        if (!color) return;
+        if (!Object.prototype.hasOwnProperty.call(colorImages, color)) colorImages[color] = [];
+        if (!colorImages[color].includes(variant.image)) {
+          colorImages[color].push(variant.image);
+        }
+      });
       const productObj = {
         ...(existingProduct || {}),
         id: productId,
@@ -8557,11 +8583,7 @@
         colors,
         description,
         images,
-        colorImages: Object.fromEntries(
-          variants
-            .filter(variant => variant.image && images.includes(variant.image))
-            .map(variant => [variant.color, variant.image])
-        ),
+        colorImages,
         variantStocks
       };
       if (modelLabels.length) productObj.modelLabels = modelLabels;
@@ -8703,15 +8725,19 @@
       document.getElementById("prod-desc").value = p.description || "";
       const imageSources = getProductImages(p);
       document.getElementById("prod-images").value = imageSources.join("\n");
-      renderAdminProductVariants(productColors.map(color => {
-        const matchingImage = imageSources.find(image =>
+      const variantRows = productColors.flatMap(color => {
+        const matchingImages = imageSources.filter(image =>
           normalizeColorName(getImageColor(p, image)) === normalizeColorName(color)
         );
-        return {
-          color,
-          image: getProductColorImage(p, color) || matchingImage || ""
-        };
-      }));
+        const colorImages = Array.from(new Set([
+          ...getProductColorImages(p, color),
+          ...matchingImages
+        ]));
+        return colorImages.length
+          ? colorImages.map(image => ({ color, image }))
+          : [{ color, image: "" }];
+      });
+      renderAdminProductVariants(variantRows);
       document.getElementById("prod-image-models").value = imageSources.map((_, index) =>
         getProductImageVariantName(
           p,
