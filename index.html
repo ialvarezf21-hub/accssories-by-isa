@@ -3035,6 +3035,7 @@
 
       <div class="admin-tabs">
         <button class="filter-pill active" id="tab-btn-inventory" onclick="switchAdminTab('inventory')">Inventario</button>
+        <button class="filter-pill" id="tab-btn-categories" onclick="switchAdminTab('categories')">Gestionar categorías</button>
         <button class="filter-pill" id="tab-btn-orders" onclick="switchAdminTab('orders')">Pedidos recibidos</button>
         <button class="filter-pill" id="tab-btn-finance" onclick="switchAdminTab('finance')">Finanzas</button>
         <button class="filter-pill" id="tab-btn-settings" onclick="switchAdminTab('settings')">Seguridad</button>
@@ -3042,18 +3043,6 @@
 
       <!-- TAB INVENTARIO -->
       <div id="admin-tab-inventory" class="admin-grid">
-        <div class="admin-card">
-          <h3>Categorías del catálogo</h3>
-          <p class="finance-note">Administra las categorías que aparecen en los filtros públicos y en el formulario de productos.</p>
-          <div class="admin-form-group">
-            <label for="new-product-category">Nueva categoría</label>
-            <div class="admin-inline-controls">
-              <input type="text" id="new-product-category" class="form-input" maxlength="60" placeholder="Ej. Anillos" onkeyup="if(event.key==='Enter') addProductCategory()" />
-              <button type="button" class="admin-action-btn" onclick="addProductCategory()">Agregar</button>
-            </div>
-          </div>
-          <div id="admin-product-categories" class="admin-product-categories"></div>
-        </div>
         <div class="admin-card">
           <h3 id="form-product-heading">Agregar pieza</h3>
           <input type="hidden" id="edit-product-id" />
@@ -3191,6 +3180,20 @@
           </div>
         </div>
       </div>
+
+      <!-- TAB CATEGORÍAS -->
+      <section id="admin-tab-categories" class="admin-card" style="display:none; max-width:620px;">
+        <h3>Categorías del catálogo</h3>
+        <p class="finance-note">Crea, cambia el nombre o elimina categorías. Se mostrarán como filtros en la tienda y estarán disponibles al editar productos.</p>
+        <div class="admin-form-group">
+          <label for="new-product-category">Nueva categoría</label>
+          <div class="admin-inline-controls">
+            <input type="text" id="new-product-category" class="form-input" maxlength="60" placeholder="Ej. Anillos" onkeyup="if(event.key==='Enter') addProductCategory()" />
+            <button type="button" class="admin-action-btn" onclick="addProductCategory()">Crear categoría</button>
+          </div>
+        </div>
+        <div id="admin-product-categories" class="admin-product-categories"></div>
+      </section>
 
       <!-- TAB PEDIDOS -->
       <div id="admin-tab-orders" class="admin-card" style="display:none;">
@@ -7142,7 +7145,7 @@
 
     async function switchAdminTab(tab) {
       if (tab === "finance") {
-        ["inventory", "orders", "finance", "settings"].forEach(t => {
+        ["inventory", "categories", "orders", "finance", "settings"].forEach(t => {
           const panel = document.getElementById(`admin-tab-${t}`);
           const button = document.getElementById(`tab-btn-${t}`);
           if (panel) panel.style.display = t === "finance" ? "block" : "none";
@@ -7187,7 +7190,7 @@
           renderAdminProducts();
         }
       }
-      ["inventory", "orders", "finance", "settings"].forEach(t => {
+      ["inventory", "categories", "orders", "finance", "settings"].forEach(t => {
         document.getElementById(`admin-tab-${t}`).style.display = t === tab ? (t === "inventory" ? "grid" : "block") : "none";
         document.getElementById(`tab-btn-${t}`).classList.toggle("active", t === tab);
       });
