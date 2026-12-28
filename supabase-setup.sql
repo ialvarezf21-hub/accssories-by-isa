@@ -17,6 +17,26 @@ create table if not exists public.product_catalog_state (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.product_categories (
+  category text primary key check (length(btrim(category)) between 1 and 60)
+);
+
+do $$
+begin
+  if not exists (select 1 from public.product_categories) then
+    insert into public.product_categories (category)
+    values
+      ('Collares'),
+      ('Aretes'),
+      ('Pulseras'),
+      ('Sets'),
+      ('Anillos'),
+      ('Accesorios para el cabello')
+    on conflict (category) do nothing;
+  end if;
+end;
+$$;
+
 create table if not exists public.orders (
   id text primary key,
   created_at timestamptz not null default now(),
@@ -40,6 +60,7 @@ grant usage on schema public to anon, authenticated;
 alter table public.product_stock enable row level security;
 alter table public.product_catalog enable row level security;
 alter table public.product_catalog_state enable row level security;
+alter table public.product_categories enable row level security;
 alter table public.orders enable row level security;
 alter table public.admin_users enable row level security;
 
@@ -129,6 +150,58 @@ create policy "Admins can update product catalog state"
   using (public.is_inventory_admin())
   with check (public.is_inventory_admin());
 
+drop policy if exists "Public can read product categories" on public.product_categories;
+create policy "Public can read product categories"
+  on public.product_categories for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can insert product categories" on public.product_categories;
+create policy "Admins can insert product categories"
+  on public.product_categories for insert
+  to authenticated
+  with check (public.is_inventory_admin());
+
+drop policy if exists "Admins can update product categories" on public.product_categories;
+create policy "Admins can update product categories"
+  on public.product_categories for update
+  to authenticated
+  using (public.is_inventory_admin())
+  with check (public.is_inventory_admin());
+
+drop policy if exists "Admins can delete product categories" on public.product_categories;
+create policy "Admins can delete product categories"
+  on public.product_categories for delete
+  to authenticated
+  using (public.is_inventory_admin());
+
+create or replace function public.set_product_catalog_category(
+  p_product_id text,
+  p_category text
+)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if p_category is null or length(btrim(p_category)) not between 1 and 60 then
+    raise exception 'La categoría debe tener entre 1 y 60 caracteres.';
+  end if;
+
+  update public.product_catalog
+  set product = jsonb_set(product, '{category}', to_jsonb(p_category), true),
+      updated_at = now()
+  where product_id = p_product_id;
+
+  if not found then
+    raise exception 'No existe el producto % en el catálogo.', p_product_id;
+  end if;
+end;
+$$;
+
+revoke all on function public.set_product_catalog_category(text, text) from public, anon;
+grant execute on function public.set_product_catalog_category(text, text) to authenticated;
+
 drop policy if exists "Customers can create pending orders" on public.orders;
 create policy "Customers can create pending orders"
   on public.orders for insert
@@ -171,6 +244,8 @@ grant insert, update, delete on public.product_stock to authenticated;
 grant select on public.product_catalog to anon, authenticated;
 grant insert, update, delete on public.product_catalog to authenticated;
 grant select, insert, update on public.product_catalog_state to authenticated;
+grant select on public.product_categories to anon, authenticated;
+grant insert, update, delete on public.product_categories to authenticated;
 grant insert on public.orders to anon;
 grant select, insert, update, delete on public.orders to authenticated;
 grant select on public.admin_users to authenticated;
@@ -243,6 +318,15 @@ begin
       and tablename = 'product_catalog'
   ) then
     execute 'alter publication supabase_realtime add table public.product_catalog';
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'product_categories'
+  ) then
+    execute 'alter publication supabase_realtime add table public.product_categories';
   end if;
 
   if not exists (

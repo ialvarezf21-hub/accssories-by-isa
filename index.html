@@ -1674,6 +1674,44 @@
       flex-wrap: wrap;
     }
 
+    .admin-inline-controls,
+    .admin-product-category {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .admin-inline-controls .form-input {
+      min-width: 0;
+    }
+
+    .admin-product-categories {
+      display: grid;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .admin-product-category {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .admin-product-category > span {
+      flex: 1 1 8rem;
+      color: var(--text-main);
+    }
+
+    .admin-product-category .admin-action-btn {
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 0.35rem 0.7rem;
+      color: var(--accent);
+      background: transparent;
+      cursor: pointer;
+    }
+
     .finance-subtabs {
       display: flex;
       gap: 0.6rem;
@@ -2231,6 +2269,14 @@
       min-width: 0;
     }
 
+    .admin-product-variant-colors input[type="color"] {
+      flex: 0 0 2.5rem;
+      width: 2.5rem;
+      height: 2.5rem;
+      padding: 0.2rem;
+      cursor: pointer;
+    }
+
     .admin-product-variant-colors [hidden] {
       display: none;
     }
@@ -2630,11 +2676,7 @@
     </div>
 
     <nav class="filters-bar" id="filters-bar">
-      <button class="filter-pill active" data-category="Todos" onclick="setCategory('Todos')">Todos</button>
-      <button class="filter-pill" data-category="Collares" onclick="setCategory('Collares')">Collares</button>
-      <button class="filter-pill" data-category="Aretes" onclick="setCategory('Aretes')">Aretes</button>
-      <button class="filter-pill" data-category="Pulseras" onclick="setCategory('Pulseras')">Pulseras</button>
-      <button class="filter-pill" data-category="Sets" onclick="setCategory('Sets')">Sets</button>
+      <button class="filter-pill active" data-category="Todos" onclick="setCategory(this.dataset.category)">Todos</button>
     </nav>
 
     <main class="catalog-container">
@@ -2992,6 +3034,18 @@
       <!-- TAB INVENTARIO -->
       <div id="admin-tab-inventory" class="admin-grid">
         <div class="admin-card">
+          <h3>Categorías del catálogo</h3>
+          <p class="finance-note">Administra las categorías que aparecen en los filtros públicos y en el formulario de productos.</p>
+          <div class="admin-form-group">
+            <label for="new-product-category">Nueva categoría</label>
+            <div class="admin-inline-controls">
+              <input type="text" id="new-product-category" class="form-input" maxlength="60" placeholder="Ej. Anillos" onkeyup="if(event.key==='Enter') addProductCategory()" />
+              <button type="button" class="admin-action-btn" onclick="addProductCategory()">Agregar</button>
+            </div>
+          </div>
+          <div id="admin-product-categories" class="admin-product-categories"></div>
+        </div>
+        <div class="admin-card">
           <h3 id="form-product-heading">Agregar pieza</h3>
           <input type="hidden" id="edit-product-id" />
           <input type="hidden" id="new-product-request-id" />
@@ -3004,12 +3058,7 @@
 
           <div class="admin-form-group">
             <label>Categoría</label>
-            <select id="prod-category" class="form-input">
-              <option value="Collares">Collares</option>
-              <option value="Aretes">Aretes</option>
-              <option value="Pulseras">Pulseras</option>
-              <option value="Sets">Sets</option>
-            </select>
+            <select id="prod-category" class="form-input"></select>
           </div>
 
           <div class="admin-form-group">
@@ -3058,12 +3107,27 @@
               <option value="Blanco"></option>
               <option value="Borgoña"></option>
               <option value="Aguamarina"></option>
+              <option value="Azul oscuro"></option>
+              <option value="Azul marino"></option>
+              <option value="Azul cielo"></option>
+              <option value="Verde esmeralda"></option>
+              <option value="Verde oliva"></option>
+              <option value="Verde menta"></option>
+              <option value="Púrpura"></option>
+              <option value="Violeta"></option>
+              <option value="Morado"></option>
+              <option value="Vino tinto"></option>
+              <option value="Rojo vino"></option>
+              <option value="Café"></option>
+              <option value="Marrón"></option>
+              <option value="Multicolor"></option>
+              <option value="Tornasol"></option>
               <option value="Esmeralda"></option>
               <option value="Amarillo"></option>
               <option value="Perla"></option>
             </datalist>
             <button type="button" class="admin-product-variant-add" onclick="addAdminProductVariant()">+ Agregar bolita de color</button>
-            <p class="finance-note">Elige o escribe los tonos y asocia una foto por fila. Repite el color en otra fila para añadir más fotos sin duplicar su bolita. Las variantes bicolor se muestran mitad y mitad; las que tengan stock 0 se ocultan.</p>
+            <p class="finance-note">Elige o escribe los tonos y asocia una foto por fila. Repite el color en otra fila para añadir más fotos sin duplicar su bolita. Usa el selector visual como respaldo para tonos personalizados. Las variantes bicolor se muestran mitad y mitad; las que tengan stock 0 se ocultan.</p>
           </div>
 
           <div class="admin-form-group">
@@ -3391,6 +3455,9 @@
     const INTRO_FADE_OUT_DURATION_MS = 900;
     const AUTO_ACCOUNT_PROMPT_DELAY_MS = 1000;
     const STORAGE_PRODUCTS_KEY = "isa_accessories_products_v2";
+    const STORAGE_PRODUCT_CATEGORIES_KEY = "isa_accessories_product_categories_v1";
+    const STORAGE_PENDING_CATEGORIES_KEY = "isa_accessories_pending_categories_v1";
+    const STORAGE_PENDING_PRODUCT_CATEGORIES_KEY = "isa_accessories_pending_product_categories_v1";
     const STORAGE_ORDERS_KEY = "isa_accessories_orders_v2";
     const STORAGE_PENDING_ORDERS_KEY = "isa_accessories_pending_orders_v1";
     const STORAGE_PENDING_STOCK_KEY = "isa_accessories_pending_stock_v1";
@@ -3857,8 +3924,26 @@
       return orderList;
     }
 
+    function loadProductCategories() {
+      const savedCategories = localStorage.getItem(STORAGE_PRODUCT_CATEGORIES_KEY);
+      if (savedCategories === null) {
+        return ["Collares", "Aretes", "Pulseras", "Sets", "Anillos", "Accesorios para el cabello"];
+      }
+      const categories = JSON.parse(savedCategories);
+      if (!Array.isArray(categories) || categories.some(category =>
+        typeof category !== "string" || !category.trim()
+      )) {
+        throw new Error(`El valor guardado para ${STORAGE_PRODUCT_CATEGORIES_KEY} no es una lista válida.`);
+      }
+      return Array.from(new Map(categories.map(category => [
+        normalizeColorName(category),
+        category.trim().replace(/\s+/g, " ")
+      ])).values());
+    }
+
     let products = loadProducts();
     let orders = loadOrders();
+    let productCategories = loadProductCategories();
     let activeCategory = "Todos";
     let selectedCardColors = {};
     let selectedCardImageIndices = {};
@@ -3899,6 +3984,7 @@
     let productImagePreviewUrls = [];
     let productImagesUploading = false;
     let productSaveInProgress = false;
+    let editingProductFormSnapshot = null;
 
     function formatCOPNumber(value) {
       return Number(value).toLocaleString("es-CO", { maximumFractionDigits: 0 });
@@ -4243,6 +4329,18 @@
         /product_catalog/.test(String(error.message || "")));
     }
 
+    function isMissingProductCategoryUpdateFunction(error) {
+      return Boolean(error &&
+        (error.code === "PGRST202" || error.code === "42883" ||
+          /set_product_catalog_category/i.test(String(error.message || ""))));
+    }
+
+    function isMissingProductCatalogCategoryTarget(error) {
+      return Boolean(error && /No existe el producto .* en el catálogo/i.test(
+        String(error.message || "")
+      ));
+    }
+
     function toCloudOrder(order) {
       return {
         id: String(order.id),
@@ -4351,14 +4449,38 @@
       }
 
       if (!data || !data.length) return false;
-      const cloudProducts = data.map(fromCloudProduct);
+      const pendingCategoryChanges = new Map(
+        readPendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY)
+          .map(change => [change.product_id, change.category])
+      );
+      const cloudProducts = data.map(fromCloudProduct).map(product => {
+        const category = pendingCategoryChanges.get(String(product.id));
+        return category ? { ...product, category } : product;
+      });
       products = cloudProducts;
       localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(products));
+      const mergedCategories = Array.from(new Map([
+        ...productCategories,
+        ...products.map(product => product.category).filter(Boolean)
+      ].map(category => [
+        normalizeColorName(category),
+        String(category).trim().replace(/\s+/g, " ")
+      ])).values());
+      if (JSON.stringify(mergedCategories) !== JSON.stringify(productCategories)) {
+        saveCategoryAndProductState(mergedCategories, null);
+        productCategories = mergedCategories;
+      }
+      renderCategories();
       refreshProductAvailabilityViews();
       return true;
     }
 
     async function saveProductCatalogChange(product, deleted = false) {
+      if (deleted) {
+        const pendingCategoryChanges = readPendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY)
+          .filter(record => record.product_id !== String(product.id));
+        savePendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY, pendingCategoryChanges);
+      }
       const pendingChange = {
         product_id: String(product.id),
         deleted,
@@ -4408,6 +4530,69 @@
       }
     }
 
+    async function saveProductCategoryOnlyChange(product) {
+      const change = {
+        product_id: String(product.id),
+        category: product.category
+      };
+      const pendingProducts = readPendingRecords(STORAGE_PENDING_PRODUCTS_KEY);
+      const pendingProductIndex = pendingProducts.findIndex(record =>
+        record.product_id === change.product_id && !record.deleted && record.product
+      );
+      if (pendingProductIndex !== -1) {
+        pendingProducts[pendingProductIndex] = {
+          ...pendingProducts[pendingProductIndex],
+          product: {
+            ...pendingProducts[pendingProductIndex].product,
+            category: change.category
+          }
+        };
+        savePendingRecords(STORAGE_PENDING_PRODUCTS_KEY, pendingProducts);
+      }
+      const queueChange = error => {
+        let queued = false;
+        try {
+          queuePendingRecord(
+            STORAGE_PENDING_PRODUCT_CATEGORIES_KEY,
+            change,
+            "product_id"
+          );
+          queued = true;
+        } catch (queueError) {
+          console.error("No se pudo conservar el cambio pendiente de categoría del producto.", queueError);
+          setAdminSyncStatus("La categoría quedó local, pero no se pudo guardar su sincronización pendiente.");
+        }
+        if (error) console.error("No se pudo actualizar únicamente la categoría en Supabase.", error);
+        if (queued) {
+          setAdminSyncStatus("Categoría del producto guardada localmente; se sincronizará con Supabase al volver la conexión.");
+        }
+        return queued;
+      };
+      if (!supabaseClient || !currentAdminUser || !navigator.onLine) {
+        queueChange();
+        return false;
+      }
+      try {
+        const { error } = await supabaseClient.rpc("set_product_catalog_category", {
+          p_product_id: change.product_id,
+          p_category: change.category
+        });
+        if (error) throw error;
+        if (pendingProductIndex === -1) {
+          const pending = readPendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY)
+            .filter(record => record.product_id !== change.product_id);
+          savePendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY, pending);
+        } else {
+          queueChange();
+        }
+        setAdminSyncStatus("Categoría del producto sincronizada con Supabase.");
+        return true;
+      } catch (error) {
+        queueChange(error);
+        return false;
+      }
+    }
+
     async function flushPendingProductChanges() {
       const pendingProducts = readPendingRecords(STORAGE_PENDING_PRODUCTS_KEY);
       for (const pending of pendingProducts) {
@@ -4423,6 +4608,28 @@
         if (result.error) throw result.error;
       }
       if (pendingProducts.length) savePendingRecords(STORAGE_PENDING_PRODUCTS_KEY, []);
+
+      const pendingCategoryChanges = readPendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY);
+      for (const change of pendingCategoryChanges) {
+        const { error } = await supabaseClient.rpc("set_product_catalog_category", {
+          p_product_id: change.product_id,
+          p_category: change.category
+        });
+        if (error) {
+          if (isMissingProductCategoryUpdateFunction(error) ||
+              isMissingProductCatalogCategoryTarget(error)) {
+            adminChangesDeferred = true;
+            setAdminSyncStatus(isMissingProductCategoryUpdateFunction(error)
+              ? "El producto quedó guardado localmente; ejecuta supabase-setup.sql para sincronizar solo su categoría."
+              : "La categoría quedó pendiente hasta que el producto exista en product_catalog.");
+            return;
+          }
+          throw error;
+        }
+      }
+      if (pendingCategoryChanges.length) {
+        savePendingRecords(STORAGE_PENDING_PRODUCT_CATEGORIES_KEY, []);
+      }
     }
 
     async function syncProductStockFromSupabase(seedMissing) {
@@ -4634,6 +4841,7 @@
       try {
         await flushPendingOrders();
         await flushPendingAdminChanges();
+        await syncProductCategoriesFromSupabase();
         let productCatalogUnavailable = false;
         try {
           await syncProductCatalogFromSupabase(true);
@@ -4660,6 +4868,7 @@
 
     async function syncPublicProductStock() {
       if (!supabaseClient || !navigator.onLine) return;
+      await syncProductCategoriesFromSupabase();
       try {
         await syncProductCatalogFromSupabase(false);
       } catch (error) {
@@ -4682,6 +4891,13 @@
           table: "product_catalog"
         }, () => {
           syncPublicProductStock();
+        })
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "product_categories"
+        }, () => {
+          syncProductCategoriesFromSupabase();
         })
         .subscribe();
     }
@@ -4798,29 +5014,110 @@
       return candidates.find(color => labelContainsColor(label, color)) || "";
     }
 
-    function getSwatchColor(colorName) {
-      const colorParts = String(colorName || "").split(/\s+\/\s+/).filter(Boolean);
-      if (colorParts.length === 2) {
-        return `linear-gradient(135deg, ${getSolidSwatchColor(colorParts[0])} 50%, ${getSolidSwatchColor(colorParts[1])} 50%)`;
-      }
-      return getSolidSwatchColor(colorName);
+    const SWATCH_COLOR_DICTIONARY = {
+      rojo: "#C8324B",
+      "rojo vino": "#722F37",
+      vinotinto: "#722F37",
+      "vino tinto": "#722F37",
+      vino: "#722F37",
+      borgona: "#7A1C37",
+      dorado: "#D8B467",
+      oro: "#D8B467",
+      "oro rosa": "#E2A79C",
+      rosado: "#E2A79C",
+      rosa: "#E2A79C",
+      "rosa pastel": "#F4C2C2",
+      fucsia: "#D946A6",
+      magenta: "#C21875",
+      salmon: "#F28C82",
+      coral: "#FF7F6E",
+      naranja: "#F28C28",
+      durazno: "#F4A77A",
+      amarillo: "#F2C94C",
+      "amarillo pastel": "#F8E7A1",
+      mostaza: "#C99A18",
+      azul: "#4A90C2",
+      "azul oscuro": "#173B65",
+      "azul marino": "#142B4A",
+      "azul cielo": "#83C5E8",
+      "azul rey": "#2454A6",
+      "azul pastel": "#A7C7E7",
+      "azul agua marina": "#5EC8C2",
+      verde: "#3F8C68",
+      "verde oscuro": "#24543C",
+      "verde claro": "#9BCB7A",
+      "verde esmeralda": "#1F7A63",
+      esmeralda: "#1F7A63",
+      "verde oliva": "#74823A",
+      "verde menta": "#A8DCC2",
+      cafe: "#795548",
+      marron: "#795548",
+      chocolate: "#5B3828",
+      cobre: "#B87333",
+      bronce: "#A66A3F",
+      gris: "#8A8D91",
+      plata: "#D2D5D9",
+      plateado: "#D2D5D9",
+      negro: "#222222",
+      blanco: "#F8F6F2",
+      perla: "#F2EEE6",
+      nacar: "#F7F1E8",
+      crema: "#FFF1D6",
+      beige: "#D8C3A5",
+      nude: "#D9B6A3",
+      lila: "#B79ACB",
+      lavanda: "#C8B6E2",
+      morado: "#8052A0",
+      purpura: "#7B4B94",
+      violeta: "#7541A6",
+      turquesa: "#35B7B0",
+      aguamarina: "#5EC8C2",
+      "agua marina": "#5EC8C2",
+      aqua: "#5EC8C2",
+      transparente: "rgba(255,255,255,0.28)"
+    };
+
+    function getColorSwatchOverride(product, colorName) {
+      const overrides = product && product.colorSwatchColors;
+      if (!overrides || typeof overrides !== "object") return "";
+      const key = Object.keys(overrides).find(name =>
+        normalizeColorName(name) === normalizeColorName(colorName)
+      );
+      const value = key ? String(overrides[key]) : "";
+      return /^#[0-9a-f]{6}$/i.test(value) ? value : "";
     }
 
-    function getSolidSwatchColor(colorName) {
-      const c = normalizeColorName(colorName);
-      if (c.includes("esmeralda")) return "#1F7A63";
-      if (c.includes("aguamarina") || c.includes("agua marina") || c.includes("aqua")) return "#5EC8C2";
-      if (c.includes("amarillo")) return "#F2C94C";
-      if (c.includes("rojo")) return "#C8324B";
-      if (c.includes("azul")) return "#6B9AC4";
-      if (c.includes("rosa") || c.includes("rosado")) return "var(--rosegold-swatch)";
-      if (c.includes("vino") || c.includes("borgona") || c.includes("vinotinto")) return "#7A1C37";
-      if (c.includes("verde")) return "#3F8C68";
-      if (c.includes("morado")) return "#8B6AAE";
-      if (c.includes("perla") || c.includes("nacar") || c.includes("blanco")) return "#F8F6F2";
-      if (c.includes("plata") || c.includes("plateado")) return "var(--silver-swatch)";
-      if (c.includes("negro")) return "#222222";
-      return "var(--gold-swatch)";
+    function getSwatchColor(colorName, product = null) {
+      const normalized = normalizeColorName(colorName);
+      if (normalized === "multicolor") {
+        return "conic-gradient(#e63946, #f4a261, #e9c46a, #2a9d8f, #457b9d, #9b5de5, #e63946)";
+      }
+      if (normalized === "tornasol") {
+        return "linear-gradient(135deg, #f7a8d8, #a5d8ff, #d8b4fe, #fff1a8, #a7f3d0)";
+      }
+      const colorParts = String(colorName || "").split(/\s*\/\s*/).filter(Boolean);
+      if (colorParts.length === 2) {
+        return `linear-gradient(135deg, ${getSolidSwatchColor(colorParts[0], getColorSwatchOverride(product, colorParts[0]))} 50%, ${getSolidSwatchColor(colorParts[1], getColorSwatchOverride(product, colorParts[1]))} 50%)`;
+      }
+      return getSolidSwatchColor(colorName, getColorSwatchOverride(product, colorName));
+    }
+
+    function getSolidSwatchColor(colorName, customColor = "") {
+      if (/^#[0-9a-f]{6}$/i.test(String(customColor || ""))) return customColor;
+      const normalized = normalizeColorName(colorName);
+      if (normalized === "multicolor") {
+        return "conic-gradient(#e63946, #f4a261, #e9c46a, #2a9d8f, #457b9d, #9b5de5, #e63946)";
+      }
+      if (normalized === "tornasol") {
+        return "linear-gradient(135deg, #f7a8d8, #a5d8ff, #d8b4fe, #fff1a8, #a7f3d0)";
+      }
+      return SWATCH_COLOR_DICTIONARY[normalized] || "var(--gold-swatch)";
+    }
+
+    function getColorPickerValue(colorName, customColor = "") {
+      if (/^#[0-9a-f]{6}$/i.test(String(customColor || ""))) return customColor;
+      const color = SWATCH_COLOR_DICTIONARY[normalizeColorName(colorName)] || "#D8B467";
+      return /^#[0-9a-f]{6}$/i.test(color) ? color : "#D8B467";
     }
 
     function getColorImageSources(value) {
@@ -5531,9 +5828,16 @@
         orders = loadOrders();
         renderAdminOrders();
       }
+      if (event.key === STORAGE_PRODUCT_CATEGORIES_KEY) {
+        productCategories = loadProductCategories();
+        renderCategories();
+        renderCatalog();
+      }
       if (event.key === null) {
         products = loadProducts();
         orders = loadOrders();
+        productCategories = loadProductCategories();
+        renderCategories();
         refreshProductAvailabilityViews();
         renderAdminOrders();
       }
@@ -5611,24 +5915,273 @@
 
     function setCategory(cat) {
       activeCategory = cat;
-      document.querySelectorAll("#filters-bar .filter-pill").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.category === cat);
-      });
+      renderCategories();
       renderCatalog();
     }
 
-    function renderCategories() {
-      const categories = ["Todos", "Collares", "Aretes", "Pulseras", "Sets"];
-      products.forEach(product => {
-        if (product.category && !categories.includes(product.category)) {
-          categories.push(product.category);
-        }
-      });
+    function getProductCategoryNames() {
+      return Array.from(new Map([
+        ...productCategories,
+        ...products.map(product => product.category).filter(Boolean)
+      ].map(category => [
+        normalizeColorName(category),
+        String(category).trim().replace(/\s+/g, " ")
+      ])).values());
+    }
 
+    function saveCategoryAndProductState(nextCategories, nextProducts) {
+      const previousCategories = localStorage.getItem(STORAGE_PRODUCT_CATEGORIES_KEY);
+      const previousProducts = localStorage.getItem(STORAGE_PRODUCTS_KEY);
+      try {
+        localStorage.setItem(STORAGE_PRODUCT_CATEGORIES_KEY, JSON.stringify(nextCategories));
+        if (nextProducts) {
+          localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(nextProducts));
+        }
+      } catch (error) {
+        try {
+          if (previousCategories === null) localStorage.removeItem(STORAGE_PRODUCT_CATEGORIES_KEY);
+          else localStorage.setItem(STORAGE_PRODUCT_CATEGORIES_KEY, previousCategories);
+          if (nextProducts) {
+            if (previousProducts === null) localStorage.removeItem(STORAGE_PRODUCTS_KEY);
+            else localStorage.setItem(STORAGE_PRODUCTS_KEY, previousProducts);
+          }
+        } catch (restoreError) {
+          console.error("No se pudo restaurar el respaldo local de categorías y productos.", restoreError);
+        }
+        throw error;
+      }
+    }
+
+    function renderProductCategoryControls() {
+      const names = getProductCategoryNames();
+      const selectedCategory = document.getElementById("prod-category").value;
+      const categorySelect = document.getElementById("prod-category");
+      categorySelect.innerHTML = names.map(category =>
+        `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`
+      ).join("");
+      const editedProduct = products.find(product =>
+        product.id === document.getElementById("edit-product-id").value
+      );
+      categorySelect.value = names.includes(selectedCategory)
+        ? selectedCategory
+        : editedProduct && names.includes(editedProduct.category)
+          ? editedProduct.category
+          : names[0] || "";
+      document.getElementById("admin-product-categories").innerHTML = names.map(category => `
+        <div class="admin-product-category">
+          <span>${escapeHtml(category)}</span>
+          <button type="button" class="admin-action-btn" data-category="${escapeHtml(category)}"
+            onclick="renameProductCategory(this.dataset.category)">Editar</button>
+          <button type="button" class="admin-action-btn" data-category="${escapeHtml(category)}"
+            onclick="deleteProductCategory(this.dataset.category)">Eliminar</button>
+        </div>
+      `).join("");
+    }
+
+    function renderCategories() {
+      const categories = ["Todos", ...getProductCategoryNames()];
       const filters = document.getElementById("filters-bar");
       filters.innerHTML = categories.map(category => `
-        <button class="filter-pill ${category === activeCategory ? "active" : ""}" data-category="${category}" onclick="setCategory('${category}')">${category}</button>
+        <button class="filter-pill ${category === activeCategory ? "active" : ""}" data-category="${escapeHtml(category)}" onclick="setCategory(this.dataset.category)">${escapeHtml(category)}</button>
       `).join("");
+      if (!categories.includes(activeCategory)) {
+        activeCategory = "Todos";
+        filters.querySelector('[data-category="Todos"]').classList.add("active");
+      }
+      renderProductCategoryControls();
+    }
+
+    function validateProductCategoryName(value, currentCategory = "") {
+      const category = String(value || "").trim().replace(/\s+/g, " ");
+      if (!category || category.length > 60) {
+        alert("Escribe una categoría de entre 1 y 60 caracteres.");
+        return "";
+      }
+      const duplicate = getProductCategoryNames().some(existing =>
+        normalizeColorName(existing) === normalizeColorName(category) &&
+        normalizeColorName(existing) !== normalizeColorName(currentCategory)
+      );
+      if (duplicate) {
+        alert("Ya existe una categoría con ese nombre.");
+        return "";
+      }
+      return category;
+    }
+
+    async function persistProductCategoryOperation(operation) {
+      const queueOperation = error => {
+        try {
+          const pending = readPendingRecords(STORAGE_PENDING_CATEGORIES_KEY);
+          pending.push(operation);
+          savePendingRecords(STORAGE_PENDING_CATEGORIES_KEY, pending);
+          setAdminSyncStatus("Categoría guardada localmente; se sincronizará con Supabase cuando vuelva la conexión.");
+        } catch (queueError) {
+          console.error("No se pudo guardar la operación pendiente de categoría.", queueError);
+          setAdminSyncStatus("La categoría quedó local; no se pudo guardar su sincronización pendiente.");
+        }
+        if (error) console.error("No se pudo sincronizar la categoría con Supabase.", error);
+      };
+      if (!supabaseClient || !currentAdminUser || !navigator.onLine) {
+        queueOperation();
+        return;
+      }
+      try {
+        const result = operation.action === "delete"
+          ? await supabaseClient.from("product_categories").delete().eq("category", operation.category)
+          : await supabaseClient.from("product_categories").upsert(
+            { category: operation.category },
+            { onConflict: "category" }
+          );
+        if (result.error) throw result.error;
+        setAdminSyncStatus("Categorías sincronizadas con Supabase.");
+      } catch (error) {
+        queueOperation(error);
+      }
+    }
+
+    async function flushPendingProductCategoryOperations() {
+      const pending = readPendingRecords(STORAGE_PENDING_CATEGORIES_KEY);
+      for (const operation of pending) {
+        const result = operation.action === "delete"
+          ? await supabaseClient.from("product_categories").delete().eq("category", operation.category)
+          : await supabaseClient.from("product_categories").upsert(
+            { category: operation.category },
+            { onConflict: "category" }
+          );
+        if (result.error) throw result.error;
+      }
+      if (pending.length) savePendingRecords(STORAGE_PENDING_CATEGORIES_KEY, []);
+    }
+
+    async function syncProductCategoriesFromSupabase() {
+      if (!supabaseClient || !navigator.onLine) return false;
+      try {
+        if (currentAdminUser) await flushPendingProductCategoryOperations();
+        const { data, error } = await supabaseClient
+          .from("product_categories")
+          .select("category");
+        if (error) throw error;
+        const remoteCategories = (data || []).map(row => row.category).filter(Boolean);
+        const pendingIntents = new Map();
+        readPendingRecords(STORAGE_PENDING_CATEGORIES_KEY).forEach(operation => {
+          pendingIntents.set(
+            normalizeColorName(operation.category),
+            operation
+          );
+        });
+        const merged = Array.from(new Map([
+          ...remoteCategories.filter(category =>
+            !pendingIntents.has(normalizeColorName(category)) ||
+            pendingIntents.get(normalizeColorName(category)).action !== "delete"
+          ),
+          ...Array.from(pendingIntents.values())
+            .filter(operation => operation.action === "upsert")
+            .map(operation => operation.category),
+          ...products.map(product => product.category).filter(Boolean)
+        ].map(category => [
+          normalizeColorName(category),
+          String(category).trim().replace(/\s+/g, " ")
+        ])).values());
+        if (JSON.stringify(merged) !== JSON.stringify(productCategories)) {
+          saveCategoryAndProductState(merged, null);
+          productCategories = merged;
+          renderCategories();
+          renderCatalog();
+        }
+        if (currentAdminUser) {
+          const remoteKeys = new Set(remoteCategories.map(normalizeColorName));
+          for (const category of merged) {
+            if (!remoteKeys.has(normalizeColorName(category))) {
+              await persistProductCategoryOperation({ action: "upsert", category });
+            }
+          }
+        }
+        return true;
+      } catch (error) {
+        console.error("No se pudieron sincronizar las categorías de Supabase.", error);
+        setAdminSyncStatus("No se pudieron sincronizar categorías. Revisa que supabase-setup.sql esté actualizado.");
+        return false;
+      }
+    }
+
+    async function addProductCategory() {
+      const input = document.getElementById("new-product-category");
+      const category = validateProductCategoryName(input.value);
+      if (!category) return;
+      const nextCategories = [...getProductCategoryNames(), category];
+      try {
+        saveCategoryAndProductState(nextCategories, null);
+      } catch (error) {
+        console.error("No se pudo guardar la categoría local.", error);
+        alert("No se pudo guardar la categoría en este dispositivo. Intenta nuevamente.");
+        return;
+      }
+      productCategories = nextCategories;
+      input.value = "";
+      renderCategories();
+      renderCatalog();
+      await persistProductCategoryOperation({ action: "upsert", category });
+    }
+
+    async function renameProductCategory(oldCategory) {
+      const requestedName = window.prompt("Nuevo nombre para la categoría:", oldCategory);
+      if (requestedName === null) return;
+      const category = validateProductCategoryName(requestedName, oldCategory);
+      if (!category || category === oldCategory) return;
+      const nextCategories = getProductCategoryNames().map(name =>
+        normalizeColorName(name) === normalizeColorName(oldCategory) ? category : name
+      );
+      const productsToRename = products.filter(product =>
+        normalizeColorName(product.category) === normalizeColorName(oldCategory)
+      );
+      const nextProducts = products.map(product =>
+        normalizeColorName(product.category) === normalizeColorName(oldCategory)
+          ? { ...product, category }
+          : product
+      );
+      try {
+        saveCategoryAndProductState(nextCategories, nextProducts);
+      } catch (error) {
+        console.error("No se pudo renombrar la categoría local.", error);
+        alert("No se pudo guardar el cambio en este dispositivo. Intenta nuevamente.");
+        return;
+      }
+      productCategories = nextCategories;
+      products = nextProducts;
+      renderCategories();
+      renderCatalog();
+      renderAdminProducts();
+      for (const product of productsToRename.map(item =>
+        nextProducts.find(updated => updated.id === item.id)
+      ).filter(Boolean)) {
+        await saveProductCategoryOnlyChange(product);
+      }
+      await persistProductCategoryOperation({ action: "upsert", category });
+      await persistProductCategoryOperation({ action: "delete", category: oldCategory });
+    }
+
+    async function deleteProductCategory(category) {
+      if (products.some(product =>
+        normalizeColorName(product.category) === normalizeColorName(category)
+      )) {
+        alert("No se puede eliminar una categoría que todavía tiene productos. Reasigna primero esos productos.");
+        return;
+      }
+      if (!window.confirm(`¿Eliminar la categoría "${category}"?`)) return;
+      const nextCategories = getProductCategoryNames().filter(name =>
+        normalizeColorName(name) !== normalizeColorName(category)
+      );
+      try {
+        saveCategoryAndProductState(nextCategories, null);
+      } catch (error) {
+        console.error("No se pudo eliminar la categoría local.", error);
+        alert("No se pudo eliminar la categoría en este dispositivo. Intenta nuevamente.");
+        return;
+      }
+      productCategories = nextCategories;
+      renderCategories();
+      renderCatalog();
+      await persistProductCategoryOperation({ action: "delete", category });
     }
 
     function getProductImageIndexForColor(product, color) {
@@ -5643,6 +6196,15 @@
       return publicImages.findIndex(image =>
         normalizeColorName(getImageColor(product, image)) === normalizedColor
       );
+    }
+
+    function getPublicProductImageIndicesForColor(product, color) {
+      return getPublicProductImages(product).reduce((indices, image, index) => {
+        if (normalizeColorName(getImageColor(product, image)) === normalizeColorName(color)) {
+          indices.push(index);
+        }
+        return indices;
+      }, []);
     }
 
     function updateProductCardVariant(product, color, imageIndex) {
@@ -5706,20 +6268,20 @@
       if (Math.abs(deltaX) < 40 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
 
       const product = products.find(item => item.id === prodId);
-      const images = product ? getPublicProductImages(product) : [];
-      if (!product || images.length < 2) return;
+      if (!product) return;
+      const color = selectedCardColors[prodId] || getPublicVariantColors(product)[0];
+      const imageIndices = getPublicProductImageIndicesForColor(product, color);
+      if (imageIndices.length < 2) return;
 
       const currentIndex = selectedCardImageIndices[prodId];
-      const startingIndex = Number.isInteger(currentIndex) && images[currentIndex]
-        ? currentIndex
-        : Math.max(0, getPublicProductImageIndexForColor(
-          product,
-          selectedCardColors[prodId] || getPublicVariantColors(product)[0]
-        ));
+      const currentPosition = imageIndices.indexOf(currentIndex);
+      const startingPosition = currentPosition >= 0
+        ? currentPosition
+        : Math.max(0, imageIndices.indexOf(getPublicProductImageIndexForColor(product, color)));
       const direction = deltaX < 0 ? 1 : -1;
-      const nextIndex = (startingIndex + direction + images.length) % images.length;
-      const color = getImageColor(product, images[nextIndex]) ||
-        selectedCardColors[prodId] || getProductVariantColors(product)[0] || "Dorado";
+      const nextIndex = imageIndices[
+        (startingPosition + direction + imageIndices.length) % imageIndices.length
+      ];
       updateProductCardVariant(product, color, nextIndex);
       suppressProductCardClickUntil = Date.now() + 400;
       if (event.cancelable) event.preventDefault();
@@ -5766,12 +6328,15 @@
         const mainImg = selectedImageMatchesColor
           ? images[selectedImageIndex]
           : colorImageIndex >= 0 ? images[colorImageIndex] : images[0] || "";
-        const extraPhotos = images.length > 1 ? `<span class="photo-count-badge">+${images.length - 1} fotos</span>` : "";
+        const colorImageIndices = getPublicProductImageIndicesForColor(prod, currentColor);
+        const extraPhotos = colorImageIndices.length > 1
+          ? `<span class="photo-count-badge">+${colorImageIndices.length - 1} fotos</span>`
+          : "";
 
         const swatchesHtml = colors.map(col => `
           <span
             class="swatch-dot ${normalizeColorName(col) === normalizeColorName(currentColor) ? "selected" : ""}"
-            style="background:${getSwatchColor(col)}"
+            style="background:${getSwatchColor(col, prod)}"
             data-color="${escapeHtml(col)}"
             role="button"
             tabindex="0"
@@ -5794,7 +6359,7 @@
               ${extraPhotos}
             </div>
             <div class="product-body">
-              <span class="product-category-label">${prod.category}</span>
+              <span class="product-category-label">${escapeHtml(prod.category)}</span>
               <h2 class="product-title" onclick="openProductDetail('${prod.id}')">${prod.name}</h2>
               <span class="product-stock-status">${formatProductAvailability(prod)}</span>
               <div class="swatches-row">
@@ -5858,23 +6423,33 @@
 
     function renderDetailGallery() {
       const imgs = getPublicProductImages(currentDetailProduct);
+      const galleryImageIndices = getPublicProductImageIndicesForColor(
+        currentDetailProduct,
+        currentDetailColor
+      );
+      const visibleImageIndices = galleryImageIndices.length
+        ? galleryImageIndices
+        : imgs.map((_, index) => index);
+      if (!visibleImageIndices.includes(currentDetailPhotoIdx)) {
+        currentDetailPhotoIdx = visibleImageIndices[0] || 0;
+      }
       const variantName = getCurrentDetailVariantName();
       const mainImage = document.getElementById("detail-main-img");
       mainImage.src = imgs[currentDetailPhotoIdx] || "";
       mainImage.alt = variantName;
       document.getElementById("detail-model-label").textContent = variantName;
 
-      const showArrows = imgs.length > 1;
+      const showArrows = visibleImageIndices.length > 1;
       document.getElementById("gallery-prev-btn").style.display = showArrows ? "flex" : "none";
       document.getElementById("gallery-next-btn").style.display = showArrows ? "flex" : "none";
 
       const thumbsEl = document.getElementById("detail-thumbs");
-      thumbsEl.innerHTML = imgs.length > 1 ? imgs.map((src, i) => `
-        <button type="button" class="detail-thumb ${i === currentDetailPhotoIdx ? "active" : ""}" onclick="setDetailPhoto(${i})"
-          aria-pressed="${i === currentDetailPhotoIdx}"
-          aria-label="Elegir ${escapeHtml(getProductImageVariantName(currentDetailProduct, i, currentDetailColor))}"
-          title="${escapeHtml(getProductImageVariantName(currentDetailProduct, i, currentDetailColor))}">
-          <img src="${escapeHtml(src)}" alt="${escapeHtml(getProductImageVariantName(currentDetailProduct, i, currentDetailColor))}" />
+      thumbsEl.innerHTML = visibleImageIndices.length > 1 ? visibleImageIndices.map(index => `
+        <button type="button" class="detail-thumb ${index === currentDetailPhotoIdx ? "active" : ""}" onclick="setDetailPhoto(${index})"
+          aria-pressed="${index === currentDetailPhotoIdx}"
+          aria-label="Elegir ${escapeHtml(getProductImageVariantName(currentDetailProduct, index, currentDetailColor))}"
+          title="${escapeHtml(getProductImageVariantName(currentDetailProduct, index, currentDetailColor))}">
+          <img src="${escapeHtml(imgs[index])}" alt="${escapeHtml(getProductImageVariantName(currentDetailProduct, index, currentDetailColor))}" />
         </button>
       `).join("") : "";
     }
@@ -5911,8 +6486,11 @@
     }
 
     function stepDetailPhoto(dir) {
-      const len = getPublicProductImages(currentDetailProduct).length;
-      if (len) setDetailPhoto((currentDetailPhotoIdx + dir + len) % len);
+      const indices = getPublicProductImageIndicesForColor(currentDetailProduct, currentDetailColor);
+      if (!indices.length) return;
+      const currentPosition = indices.indexOf(currentDetailPhotoIdx);
+      const position = currentPosition >= 0 ? currentPosition : 0;
+      setDetailPhoto(indices[(position + dir + indices.length) % indices.length]);
     }
 
     function renderDetailSwatches() {
@@ -5921,7 +6499,7 @@
       container.innerHTML = getPublicVariantColors(currentDetailProduct).map(col => `
         <span
           class="swatch-dot ${normalizeColorName(col) === normalizeColorName(currentDetailColor) ? "selected" : ""}"
-          style="background:${getSwatchColor(col)}"
+          style="background:${getSwatchColor(col, currentDetailProduct)}"
           data-color="${escapeHtml(col)}"
           role="button"
           tabindex="0"
@@ -6466,6 +7044,7 @@
       document.getElementById("admin-dashboard-screen").style.display = "block";
       products = loadProducts();
       orders = loadOrders();
+      renderCategories();
       renderAdminProducts();
       renderAdminOrders();
       if (navigator.onLine) {
@@ -8131,6 +8710,21 @@
         .filter(Boolean);
     }
 
+    function getAdminProductEditFingerprint() {
+      return JSON.stringify({
+        name: document.getElementById("prod-name").value,
+        price: document.getElementById("prod-price").value,
+        stock: document.getElementById("prod-stock").value,
+        material: document.getElementById("prod-material").value,
+        description: document.getElementById("prod-desc").value,
+        images: getProductImageUrlLines(),
+        models: document.getElementById("prod-image-models").value,
+        variantStocks: document.getElementById("prod-variant-stock").value,
+        variants: getAdminProductVariants(),
+        pendingFiles: pendingProductImageFiles.map(entry => entry.file.name)
+      });
+    }
+
     function renderAdminProductVariants(variants) {
       const container = document.getElementById("prod-variants");
       container.innerHTML = "";
@@ -8155,6 +8749,8 @@
           <input type="text" class="admin-product-variant-color2"
             value="${escapeHtml(isBicolor ? colors[1].trim() : "")}"
             placeholder="Color 2 (ej. Plateado)" aria-label="Color 2" list="prod-variant-colors" ${isBicolor ? "" : "hidden"} />
+          <input type="color" class="admin-product-variant-color-picker1" value="${escapeHtml(getColorPickerValue(isBicolor ? colors[0] : variant.color, variant.swatchColors && variant.swatchColors[0]))}" aria-label="Color visual personalizado 1" title="Color visual personalizado" />
+          <input type="color" class="admin-product-variant-color-picker2" value="${escapeHtml(getColorPickerValue(isBicolor ? colors[1] : "", variant.swatchColors && variant.swatchColors[1]))}" aria-label="Color visual personalizado 2" title="Color visual personalizado" ${isBicolor ? "" : "hidden"} />
           <span class="admin-product-variant-swatch" aria-hidden="true"></span>
         </div>
         <select class="admin-product-variant-image" aria-label="Foto de la variante"></select>
@@ -8162,20 +8758,42 @@
       const modeSelect = row.querySelector(".admin-product-variant-mode");
       const color1Input = row.querySelector(".admin-product-variant-color1");
       const color2Input = row.querySelector(".admin-product-variant-color2");
+      const color1Picker = row.querySelector(".admin-product-variant-color-picker1");
+      const color2Picker = row.querySelector(".admin-product-variant-color-picker2");
       const swatch = row.querySelector(".admin-product-variant-swatch");
       const updateSwatch = () => {
-        const firstColor = getSolidSwatchColor(color1Input.value);
+        const firstColor = getSolidSwatchColor(color1Input.value, color1Picker.value);
         const secondColor = color2Input.value.trim()
-          ? getSolidSwatchColor(color2Input.value)
+          ? getSolidSwatchColor(color2Input.value, color2Picker.value)
           : "#FFFFFF";
         const isCurrentBicolor = modeSelect.value === "bicolor";
         color2Input.hidden = !isCurrentBicolor;
+        color2Picker.hidden = !isCurrentBicolor;
         swatch.style.background = isCurrentBicolor
           ? `linear-gradient(135deg, ${firstColor} 50%, ${secondColor} 50%)`
           : firstColor;
       };
-      color1Input.addEventListener("input", updateSwatch);
-      color2Input.addEventListener("input", updateSwatch);
+      color1Picker.dataset.custom = variant.swatchColors && variant.swatchColors[0] ? "true" : "";
+      color2Picker.dataset.custom = variant.swatchColors && variant.swatchColors[1] ? "true" : "";
+      color1Picker.addEventListener("input", () => {
+        color1Picker.dataset.custom = "true";
+        updateSwatch();
+      });
+      color2Picker.addEventListener("input", () => {
+        color2Picker.dataset.custom = "true";
+        updateSwatch();
+      });
+      const updatePickerDefault = (input, picker) => {
+        if (picker.dataset.custom !== "true") picker.value = getColorPickerValue(input.value);
+      };
+      color1Input.addEventListener("input", () => {
+        updatePickerDefault(color1Input, color1Picker);
+        updateSwatch();
+      });
+      color2Input.addEventListener("input", () => {
+        updatePickerDefault(color2Input, color2Picker);
+        updateSwatch();
+      });
       modeSelect.addEventListener("change", updateSwatch);
       modeSelect.value = isBicolor ? "bicolor" : "solid";
       updateSwatch();
@@ -8229,11 +8847,17 @@
             .replace(/\s+/g, " ");
           const color2 = row.querySelector(".admin-product-variant-color2").value.trim()
             .replace(/\s+/g, " ");
+          const color1Picker = row.querySelector(".admin-product-variant-color-picker1");
+          const color2Picker = row.querySelector(".admin-product-variant-color-picker2");
           return {
             color: isBicolor ? [color1, color2].filter(Boolean).join(" / ") : color1,
             color1,
             color2,
             isBicolor,
+            swatchColors: [
+              color1Picker.dataset.custom === "true" ? color1Picker.value : "",
+              color2Picker.dataset.custom === "true" ? color2Picker.value : ""
+            ],
             image: row.querySelector(".admin-product-variant-image").value
           };
         })
@@ -8521,6 +9145,27 @@
       );
 
       const existingProduct = id ? products.find(product => product.id === id) : null;
+      if (existingProduct && category !== existingProduct.category &&
+          editingProductFormSnapshot === getAdminProductEditFingerprint()) {
+        const categoryOnlyProduct = { ...existingProduct, category };
+        const categoryOnlyProducts = products.map(product =>
+          product.id === existingProduct.id ? categoryOnlyProduct : product
+        );
+        try {
+          localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(categoryOnlyProducts));
+        } catch (error) {
+          console.error("No se pudo guardar la categoría del producto localmente.", error);
+          alert("No se pudo guardar el cambio en este dispositivo. Intenta nuevamente.");
+          return;
+        }
+        products = categoryOnlyProducts;
+        resetProductForm();
+        renderCategories();
+        renderCatalog();
+        renderAdminProducts();
+        await saveProductCategoryOnlyChange(categoryOnlyProduct);
+        return;
+      }
       const productIdInput = document.getElementById("new-product-id");
       const requestIdInput = document.getElementById("new-product-request-id");
       const productId = id || productIdInput.value || `p${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -8561,16 +9206,21 @@
       const stockChanged = Boolean(existingProduct &&
         stock !== getProductAvailableUnits(existingProduct));
       const colorImages = Object.create(null);
+      const colorSwatchColors = Object.create(null);
       variants.forEach(variant => {
-        if (!variant.image || !images.includes(variant.image)) return;
-        const color = colors.find(existingColor =>
-          normalizeColorName(existingColor) === normalizeColorName(variant.color)
-        );
-        if (!color) return;
-        if (!Object.prototype.hasOwnProperty.call(colorImages, color)) colorImages[color] = [];
-        if (!colorImages[color].includes(variant.image)) {
-          colorImages[color].push(variant.image);
+        if (variant.image && images.includes(variant.image)) {
+          const color = colors.find(existingColor =>
+            normalizeColorName(existingColor) === normalizeColorName(variant.color)
+          );
+          if (color) {
+            if (!Object.prototype.hasOwnProperty.call(colorImages, color)) colorImages[color] = [];
+            if (!colorImages[color].includes(variant.image)) {
+              colorImages[color].push(variant.image);
+            }
+          }
         }
+        if (variant.swatchColors[0]) colorSwatchColors[variant.color1] = variant.swatchColors[0];
+        if (variant.swatchColors[1]) colorSwatchColors[variant.color2] = variant.swatchColors[1];
       });
       const productObj = {
         ...(existingProduct || {}),
@@ -8584,6 +9234,7 @@
         description,
         images,
         colorImages,
+        colorSwatchColors,
         variantStocks
       };
       if (modelLabels.length) productObj.modelLabels = modelLabels;
@@ -8733,9 +9384,11 @@
           ...getProductColorImages(p, color),
           ...matchingImages
         ]));
+        const colorParts = String(color).split(/\s+\/\s+/);
+        const swatchColors = colorParts.map(part => getColorSwatchOverride(p, part));
         return colorImages.length
-          ? colorImages.map(image => ({ color, image }))
-          : [{ color, image: "" }];
+          ? colorImages.map(image => ({ color, image, swatchColors }))
+          : [{ color, image: "", swatchColors }];
       });
       renderAdminProductVariants(variantRows);
       document.getElementById("prod-image-models").value = imageSources.map((_, index) =>
@@ -8753,9 +9406,11 @@
       setProductImageUploadStatus("", false);
       renderProductImagePreviews();
       document.getElementById("cancel-edit-btn").style.display = "inline-block";
+      editingProductFormSnapshot = getAdminProductEditFingerprint();
     }
 
     function resetProductForm(preserveUploadedFiles = false) {
+      editingProductFormSnapshot = null;
       if (!preserveUploadedFiles) discardPendingProductImageUploads();
       document.getElementById("form-product-heading").textContent = "Agregar pieza";
       document.getElementById("save-product-btn").textContent = "Agregar pieza";
@@ -8764,6 +9419,7 @@
       document.getElementById("new-product-request-id").value = "";
       document.getElementById("prod-cost-fields").hidden = false;
       document.getElementById("prod-name").value = "";
+      renderProductCategoryControls();
       document.getElementById("prod-price").value = "";
       document.getElementById("prod-stock").value = "1";
       document.getElementById("prod-stock").disabled = false;
