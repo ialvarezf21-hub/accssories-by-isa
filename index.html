@@ -875,6 +875,10 @@
       display: block;
     }
 
+    #detail-variant-selector[hidden] {
+      display: none;
+    }
+
     .qty-control {
       display: inline-flex;
       align-items: center;
@@ -2743,6 +2747,11 @@
         <div>
           <span class="detail-option-label">Tono disponible: <strong id="detail-color-label"></strong></span>
           <div class="swatches-row" id="detail-swatches"></div>
+        </div>
+
+        <div id="detail-variant-selector" hidden>
+          <label for="detail-variant-select" class="detail-option-label">Talla / variante</label>
+          <select id="detail-variant-select" class="form-input" onchange="selectDetailVariant(this.value)"></select>
         </div>
 
         <div>
@@ -4990,6 +4999,21 @@
         .toLowerCase();
     }
 
+    function getBaseColorName(colorName) {
+      return String(colorName || "")
+        .split(/\s*\/\s*/)
+        .map(part => part.split("-")[0].trim())
+        .join(" / ");
+    }
+
+    function normalizeBaseColorName(colorName) {
+      return String(colorName || "")
+        .split(/\s*\/\s*/)
+        .filter(Boolean)
+        .map(part => normalizeColorName(part.split("-")[0]))
+        .join(" / ");
+    }
+
     function labelContainsColor(label, color) {
       const normalizedLabel = normalizeColorName(label);
       const normalizedColor = normalizeColorName(color);
@@ -5080,31 +5104,35 @@
     function getColorSwatchOverride(product, colorName) {
       const overrides = product && product.colorSwatchColors;
       if (!overrides || typeof overrides !== "object") return "";
-      const key = Object.keys(overrides).find(name =>
+      const keys = Object.keys(overrides);
+      const key = keys.find(name =>
         normalizeColorName(name) === normalizeColorName(colorName)
+      ) || keys.find(name =>
+        normalizeBaseColorName(name) === normalizeBaseColorName(colorName)
       );
       const value = key ? String(overrides[key]) : "";
       return /^#[0-9a-f]{6}$/i.test(value) ? value : "";
     }
 
     function getSwatchColor(colorName, product = null) {
-      const normalized = normalizeColorName(colorName);
+      const colorParts = String(colorName || "").split(/\s*\/\s*/).filter(Boolean);
+      if (colorParts.length === 2) {
+        return `linear-gradient(135deg, ${getSolidSwatchColor(getBaseColorName(colorParts[0]), getColorSwatchOverride(product, colorParts[0]))} 50%, ${getSolidSwatchColor(getBaseColorName(colorParts[1]), getColorSwatchOverride(product, colorParts[1]))} 50%)`;
+      }
+      const baseColor = getBaseColorName(colorName);
+      const normalized = normalizeColorName(baseColor);
       if (normalized === "multicolor") {
         return "conic-gradient(#e63946, #f4a261, #e9c46a, #2a9d8f, #457b9d, #9b5de5, #e63946)";
       }
       if (normalized === "tornasol") {
         return "linear-gradient(135deg, #f7a8d8, #a5d8ff, #d8b4fe, #fff1a8, #a7f3d0)";
       }
-      const colorParts = String(colorName || "").split(/\s*\/\s*/).filter(Boolean);
-      if (colorParts.length === 2) {
-        return `linear-gradient(135deg, ${getSolidSwatchColor(colorParts[0], getColorSwatchOverride(product, colorParts[0]))} 50%, ${getSolidSwatchColor(colorParts[1], getColorSwatchOverride(product, colorParts[1]))} 50%)`;
-      }
-      return getSolidSwatchColor(colorName, getColorSwatchOverride(product, colorName));
+      return getSolidSwatchColor(baseColor, getColorSwatchOverride(product, colorName));
     }
 
     function getSolidSwatchColor(colorName, customColor = "") {
       if (/^#[0-9a-f]{6}$/i.test(String(customColor || ""))) return customColor;
-      const normalized = normalizeColorName(colorName);
+      const normalized = normalizeColorName(getBaseColorName(colorName));
       if (normalized === "multicolor") {
         return "conic-gradient(#e63946, #f4a261, #e9c46a, #2a9d8f, #457b9d, #9b5de5, #e63946)";
       }
@@ -5116,7 +5144,7 @@
 
     function getColorPickerValue(colorName, customColor = "") {
       if (/^#[0-9a-f]{6}$/i.test(String(customColor || ""))) return customColor;
-      const color = SWATCH_COLOR_DICTIONARY[normalizeColorName(colorName)] || "#D8B467";
+      const color = SWATCH_COLOR_DICTIONARY[normalizeColorName(getBaseColorName(colorName))] || "#D8B467";
       return /^#[0-9a-f]{6}$/i.test(color) ? color : "#D8B467";
     }
 
@@ -6232,7 +6260,7 @@
         image.alt = `${product.name} · ${getImageVariantName(product, color, validIndex)}`;
       }
       card.querySelectorAll(".swatch-dot[data-color]").forEach(swatch => {
-        const isSelected = normalizeColorName(swatch.dataset.color) === normalizeColorName(color);
+        const isSelected = normalizeBaseColorName(swatch.dataset.color) === normalizeBaseColorName(color);
         swatch.classList.toggle("selected", isSelected);
         swatch.setAttribute("aria-pressed", String(isSelected));
       });
@@ -6243,9 +6271,17 @@
     function selectCardColor(prodId, color, event) {
       event.stopPropagation();
       const product = products.find(item => item.id === prodId);
-      if (!product || getPublicVariantAvailableUnits(product, color) <= 0) return;
-      const publicImageIndex = getPublicProductImageIndexForColor(product, color);
-      updateProductCardVariant(product, color, publicImageIndex >= 0 ? publicImageIndex : 0);
+      if (!product) return;
+      const currentColor = selectedCardColors[prodId];
+      const selectedVariant = getPublicVariantColors(product).find(variant =>
+        normalizeBaseColorName(variant) === normalizeBaseColorName(color) &&
+        normalizeColorName(variant) === normalizeColorName(currentColor)
+      ) || getPublicVariantColors(product).find(variant =>
+        normalizeBaseColorName(variant) === normalizeBaseColorName(color)
+      );
+      if (!selectedVariant || getPublicVariantAvailableUnits(product, selectedVariant) <= 0) return;
+      const publicImageIndex = getPublicProductImageIndexForColor(product, selectedVariant);
+      updateProductCardVariant(product, selectedVariant, publicImageIndex >= 0 ? publicImageIndex : 0);
     }
 
     function startProductCardSwipe(event, prodId) {
@@ -6311,6 +6347,7 @@
       grid.innerHTML = publicFiltered.map(prod => {
         const images = getPublicProductImages(prod);
         const colors = getPublicVariantColors(prod);
+        const swatchColors = getPublicVariantSwatches(prod);
         const selectedImageIndex = selectedCardImageIndices[prod.id];
         const selectedImageColor = Number.isInteger(selectedImageIndex) && images[selectedImageIndex]
           ? getImageColor(prod, images[selectedImageIndex])
@@ -6333,15 +6370,15 @@
           ? `<span class="photo-count-badge">+${colorImageIndices.length - 1} fotos</span>`
           : "";
 
-        const swatchesHtml = colors.map(col => `
+        const swatchesHtml = swatchColors.map(col => `
           <span
-            class="swatch-dot ${normalizeColorName(col) === normalizeColorName(currentColor) ? "selected" : ""}"
+            class="swatch-dot ${normalizeBaseColorName(col) === normalizeBaseColorName(currentColor) ? "selected" : ""}"
             style="background:${getSwatchColor(col, prod)}"
             data-color="${escapeHtml(col)}"
             role="button"
             tabindex="0"
             aria-label="Elegir color ${escapeHtml(col)}"
-            aria-pressed="${normalizeColorName(col) === normalizeColorName(currentColor)}"
+            aria-pressed="${normalizeBaseColorName(col) === normalizeBaseColorName(currentColor)}"
             title="${escapeHtml(col)}"
             onclick="selectCardColor('${prod.id}', ${escapeHtml(JSON.stringify(col))}, event)"
             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCardColor('${prod.id}', ${escapeHtml(JSON.stringify(col))}, event)}"
@@ -6496,26 +6533,46 @@
     function renderDetailSwatches() {
       document.getElementById("detail-color-label").textContent = currentDetailColor;
       const container = document.getElementById("detail-swatches");
-      container.innerHTML = getPublicVariantColors(currentDetailProduct).map(col => `
+      const swatchColors = getPublicVariantSwatches(currentDetailProduct);
+      container.innerHTML = swatchColors.map(col => `
         <span
-          class="swatch-dot ${normalizeColorName(col) === normalizeColorName(currentDetailColor) ? "selected" : ""}"
+          class="swatch-dot ${normalizeBaseColorName(col) === normalizeBaseColorName(currentDetailColor) ? "selected" : ""}"
           style="background:${getSwatchColor(col, currentDetailProduct)}"
           data-color="${escapeHtml(col)}"
           role="button"
           tabindex="0"
           aria-label="Elegir color ${escapeHtml(col)}"
-          aria-pressed="${normalizeColorName(col) === normalizeColorName(currentDetailColor)}"
+          aria-pressed="${normalizeBaseColorName(col) === normalizeBaseColorName(currentDetailColor)}"
           title="${escapeHtml(col)}"
           onclick="selectDetailColor(${escapeHtml(JSON.stringify(col))})"
           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectDetailColor(${escapeHtml(JSON.stringify(col))})}"
         ></span>
       `).join("");
+      const matchingVariants = getPublicVariantColors(currentDetailProduct).filter(color =>
+        normalizeBaseColorName(color) === normalizeBaseColorName(currentDetailColor)
+      );
+      const variantSelector = document.getElementById("detail-variant-selector");
+      const variantSelect = document.getElementById("detail-variant-select");
+      variantSelector.hidden = matchingVariants.length < 2;
+      variantSelect.innerHTML = matchingVariants.map(color =>
+        `<option value="${escapeHtml(color)}">${escapeHtml(color)}</option>`
+      ).join("");
+      if (matchingVariants.includes(currentDetailColor)) {
+        variantSelect.value = currentDetailColor;
+      }
     }
 
     function selectDetailColor(col) {
-      if (getPublicVariantAvailableUnits(currentDetailProduct, col) <= 0) return;
-      currentDetailColor = col;
-      const foundIdx = getPublicProductImageIndexForColor(currentDetailProduct, col);
+      const currentVariant = getPublicVariantColors(currentDetailProduct).find(color =>
+        normalizeBaseColorName(color) === normalizeBaseColorName(col) &&
+        normalizeColorName(color) === normalizeColorName(currentDetailColor)
+      );
+      const selectedVariant = currentVariant || getPublicVariantColors(currentDetailProduct).find(color =>
+        normalizeBaseColorName(color) === normalizeBaseColorName(col)
+      );
+      if (!selectedVariant || getPublicVariantAvailableUnits(currentDetailProduct, selectedVariant) <= 0) return;
+      currentDetailColor = selectedVariant;
+      const foundIdx = getPublicProductImageIndexForColor(currentDetailProduct, selectedVariant);
 
       if (foundIdx !== -1) {
         currentDetailPhotoIdx = foundIdx;
@@ -6524,6 +6581,26 @@
       }
       updateProductCardVariant(currentDetailProduct, currentDetailColor, currentDetailPhotoIdx);
 
+      renderDetailGallery();
+      renderDetailSwatches();
+    }
+
+    function selectDetailVariant(variantName) {
+      const selectedVariant = getPublicVariantColors(currentDetailProduct).find(color =>
+        normalizeColorName(color) === normalizeColorName(variantName)
+      );
+      if (!selectedVariant) return;
+      currentDetailColor = selectedVariant;
+      currentDetailPhotoIdx = Math.max(
+        0,
+        getPublicProductImageIndexForColor(currentDetailProduct, selectedVariant)
+      );
+      currentDetailQty = Math.min(
+        currentDetailQty,
+        getPublicVariantAvailableUnits(currentDetailProduct, selectedVariant)
+      );
+      document.getElementById("detail-qty").textContent = currentDetailQty;
+      updateProductCardVariant(currentDetailProduct, currentDetailColor, currentDetailPhotoIdx);
       renderDetailGallery();
       renderDetailSwatches();
     }
@@ -6549,6 +6626,12 @@
       const prod = products.find(p => p.id === prodId);
       if (!prod || !isPublicProductAvailable(prod)) return;
       const color = selectedCardColors[prod.id] || getPublicVariantColors(prod)[0] || "Dorado";
+      if (getPublicVariantColors(prod).filter(variant =>
+        normalizeBaseColorName(variant) === normalizeBaseColorName(color)
+      ).length > 1) {
+        openProductDetail(prodId);
+        return;
+      }
       if (getPublicVariantAvailableUnits(prod, color) <= 0) return;
       const images = getPublicProductImages(prod);
       const savedImageIndex = selectedCardImageIndices[prod.id];
@@ -8418,6 +8501,15 @@
       return availableColors.filter(color => images.some(image =>
         normalizeColorName(getImageColor(product, image)) === normalizeColorName(color)
       ));
+    }
+
+    function getPublicVariantSwatches(product) {
+      const uniqueSwatches = new Map();
+      getPublicVariantColors(product).forEach(color => {
+        const baseColor = normalizeBaseColorName(color);
+        if (!uniqueSwatches.has(baseColor)) uniqueSwatches.set(baseColor, color);
+      });
+      return Array.from(uniqueSwatches.values());
     }
 
     function getPublicProductImages(product) {
