@@ -774,6 +774,13 @@
     .gallery-nav-btn.prev { left: 10px; }
     .gallery-nav-btn.next { right: 10px; }
 
+    .product-gallery-nav {
+      z-index: 2;
+      width: 32px;
+      height: 32px;
+      opacity: 1;
+    }
+
     .detail-thumbs {
       display: flex;
       gap: 0.6rem;
@@ -6247,7 +6254,8 @@
       const colorImageIndex = getProductImageIndexForColor(product, color);
       const validIndex = requestedIndex >= 0 &&
         (!requestedImageColor ||
-          normalizeColorName(requestedImageColor) === normalizeColorName(color))
+          normalizeColorName(requestedImageColor) === normalizeColorName(color) ||
+          normalizeBaseColorName(requestedImageColor) === normalizeBaseColorName(color))
         ? requestedIndex
         : colorImageIndex >= 0 ? colorImageIndex : requestedIndex >= 0 ? requestedIndex : 0;
       selectedCardColors[product.id] = color;
@@ -6271,6 +6279,33 @@
       if (colorLabel) colorLabel.textContent = color;
     }
 
+    function stepProductCardPhoto(prodId, direction, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      const product = products.find(item => item.id === prodId);
+      if (!product) return;
+      const images = getPublicProductImages(product);
+      if (images.length < 2) return;
+
+      const currentIndex = selectedCardImageIndices[prodId];
+      const startIndex = Number.isInteger(currentIndex) && images[currentIndex]
+        ? currentIndex
+        : 0;
+      const nextIndex = (startIndex + direction + images.length) % images.length;
+      const imageColor = getImageColor(product, images[nextIndex]);
+      const availableColors = getPublicVariantColors(product);
+      const matchingColor = availableColors.find(color =>
+        normalizeColorName(color) === normalizeColorName(imageColor)
+      ) || availableColors.find(color =>
+        normalizeBaseColorName(color) === normalizeBaseColorName(imageColor)
+      );
+      const currentColor = selectedCardColors[prodId];
+      const nextColor = matchingColor || currentColor || availableColors[0] || "";
+      updateProductCardVariant(product, nextColor, nextIndex);
+    }
+
     function selectCardColor(prodId, color, event) {
       event.stopPropagation();
       const product = products.find(item => item.id === prodId);
@@ -6288,7 +6323,10 @@
     }
 
     function startProductCardSwipe(event, prodId) {
-      if (event.pointerType === "mouse") return;
+      if (event.target.closest("button")) return;
+      if (event.currentTarget.setPointerCapture) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
       productCardSwipeStart = {
         productId: prodId,
         pointerId: event.pointerId,
@@ -6308,20 +6346,8 @@
 
       const product = products.find(item => item.id === prodId);
       if (!product) return;
-      const color = selectedCardColors[prodId] || getPublicVariantColors(product)[0];
-      const imageIndices = getPublicProductImageIndicesForColor(product, color);
-      if (imageIndices.length < 2) return;
-
-      const currentIndex = selectedCardImageIndices[prodId];
-      const currentPosition = imageIndices.indexOf(currentIndex);
-      const startingPosition = currentPosition >= 0
-        ? currentPosition
-        : Math.max(0, imageIndices.indexOf(getPublicProductImageIndexForColor(product, color)));
-      const direction = deltaX < 0 ? 1 : -1;
-      const nextIndex = imageIndices[
-        (startingPosition + direction + imageIndices.length) % imageIndices.length
-      ];
-      updateProductCardVariant(product, color, nextIndex);
+      if (getPublicProductImages(product).length < 2) return;
+      stepProductCardPhoto(prodId, deltaX < 0 ? 1 : -1);
       suppressProductCardClickUntil = Date.now() + 400;
       if (event.cancelable) event.preventDefault();
     }
@@ -6364,13 +6390,21 @@
         const selectedImageMatchesColor = Number.isInteger(selectedImageIndex) &&
           images[selectedImageIndex] &&
           (!selectedImageColor ||
-            normalizeColorName(selectedImageColor) === normalizeColorName(currentColor));
+            normalizeColorName(selectedImageColor) === normalizeColorName(currentColor) ||
+            normalizeBaseColorName(selectedImageColor) === normalizeBaseColorName(currentColor));
         const mainImg = selectedImageMatchesColor
           ? images[selectedImageIndex]
           : colorImageIndex >= 0 ? images[colorImageIndex] : images[0] || "";
-        const colorImageIndices = getPublicProductImageIndicesForColor(prod, currentColor);
-        const extraPhotos = colorImageIndices.length > 1
-          ? `<span class="photo-count-badge">+${colorImageIndices.length - 1} fotos</span>`
+        const extraPhotos = images.length > 1
+          ? `<span class="photo-count-badge">+${images.length - 1} fotos</span>
+             <button type="button" class="gallery-nav-btn prev product-gallery-nav" aria-label="Foto anterior"
+               onclick="stepProductCardPhoto('${prod.id}', -1, event)">
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+             </button>
+             <button type="button" class="gallery-nav-btn next product-gallery-nav" aria-label="Foto siguiente"
+               onclick="stepProductCardPhoto('${prod.id}', 1, event)">
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+             </button>`
           : "";
 
         const swatchesHtml = swatchColors.map(col => `
@@ -6463,13 +6497,7 @@
 
     function renderDetailGallery() {
       const imgs = getPublicProductImages(currentDetailProduct);
-      const galleryImageIndices = getPublicProductImageIndicesForColor(
-        currentDetailProduct,
-        currentDetailColor
-      );
-      const visibleImageIndices = galleryImageIndices.length
-        ? galleryImageIndices
-        : imgs.map((_, index) => index);
+      const visibleImageIndices = imgs.map((_, index) => index);
       if (!visibleImageIndices.includes(currentDetailPhotoIdx)) {
         currentDetailPhotoIdx = visibleImageIndices[0] || 0;
       }
@@ -6484,28 +6512,37 @@
       document.getElementById("gallery-next-btn").style.display = showArrows ? "flex" : "none";
 
       const thumbsEl = document.getElementById("detail-thumbs");
-      thumbsEl.innerHTML = visibleImageIndices.length > 1 ? visibleImageIndices.map(index => `
+      thumbsEl.innerHTML = visibleImageIndices.map(index => `
         <button type="button" class="detail-thumb ${index === currentDetailPhotoIdx ? "active" : ""}" onclick="setDetailPhoto(${index})"
           aria-pressed="${index === currentDetailPhotoIdx}"
           aria-label="Elegir ${escapeHtml(getProductImageVariantName(currentDetailProduct, index, currentDetailColor))}"
           title="${escapeHtml(getProductImageVariantName(currentDetailProduct, index, currentDetailColor))}">
           <img src="${escapeHtml(imgs[index])}" alt="${escapeHtml(getProductImageVariantName(currentDetailProduct, index, currentDetailColor))}" />
         </button>
-      `).join("") : "";
+      `).join("");
     }
 
     function setDetailPhoto(index) {
       const images = getPublicProductImages(currentDetailProduct);
       if (!Number.isInteger(index) || index < 0 || index >= images.length) return;
       currentDetailPhotoIdx = index;
-      currentDetailColor = getImageColor(currentDetailProduct, images[index]) || currentDetailColor;
+      const imageColor = getImageColor(currentDetailProduct, images[index]);
+      const availableColors = getPublicVariantColors(currentDetailProduct);
+      currentDetailColor = availableColors.find(color =>
+        normalizeColorName(color) === normalizeColorName(imageColor)
+      ) || availableColors.find(color =>
+        normalizeBaseColorName(color) === normalizeBaseColorName(imageColor)
+      ) || currentDetailColor;
       updateProductCardVariant(currentDetailProduct, currentDetailColor, index);
       renderDetailGallery();
       renderDetailSwatches();
     }
 
     function startDetailPhotoSwipe(event) {
-      if (event.pointerType === "mouse") return;
+      if (event.target.closest("button")) return;
+      if (event.currentTarget.setPointerCapture) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
       detailPhotoSwipeStart = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     }
 
@@ -6526,11 +6563,10 @@
     }
 
     function stepDetailPhoto(dir) {
-      const indices = getPublicProductImageIndicesForColor(currentDetailProduct, currentDetailColor);
-      if (!indices.length) return;
-      const currentPosition = indices.indexOf(currentDetailPhotoIdx);
-      const position = currentPosition >= 0 ? currentPosition : 0;
-      setDetailPhoto(indices[(position + dir + indices.length) % indices.length]);
+      const images = getPublicProductImages(currentDetailProduct);
+      if (images.length < 2) return;
+      const currentIndex = images[currentDetailPhotoIdx] ? currentDetailPhotoIdx : 0;
+      setDetailPhoto((currentIndex + dir + images.length) % images.length);
     }
 
     function renderDetailSwatches() {
@@ -8522,10 +8558,7 @@
       const availableColors = getPublicVariantColors(product);
       return allImages.filter(image => {
         const imageColor = getImageColor(product, image);
-        if (!imageColor) return !stockMap.size;
-        if (Array.isArray(product.colors) && !product.colors.some(color =>
-          normalizeColorName(color) === normalizeColorName(imageColor)
-        )) return false;
+        if (!imageColor) return true;
         return !stockMap.size || availableColors.some(color =>
           normalizeColorName(color) === normalizeColorName(imageColor)
         );
