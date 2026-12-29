@@ -2243,6 +2243,58 @@
       min-width: 0;
     }
 
+    .admin-product-variant-stock {
+      display: flex;
+      flex: 1 1 170px;
+      align-items: center;
+      gap: 0.35rem;
+      max-width: 100%;
+    }
+
+    .admin-product-variant-stock label {
+      flex: 1 1 120px;
+      min-width: 90px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .admin-product-variant-stock input {
+      flex: 0 1 82px !important;
+      width: 82px !important;
+      max-width: 82px !important;
+      text-align: center;
+      font-size: 1rem !important;
+      font-weight: 600;
+    }
+
+    .admin-stock-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .admin-stock-stepper button {
+      width: 30px;
+      height: 30px;
+      border: 1px solid var(--border-soft);
+      border-radius: 50%;
+      background: #fff;
+      color: var(--accent);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    #admin-variant-stock-summary {
+      margin-top: 0.6rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      line-height: 1.55;
+    }
+
     .admin-product-variant input,
     .admin-product-variant select {
       flex: 1 1 115px;
@@ -3132,13 +3184,13 @@
               <option value="Perla"></option>
             </datalist>
             <button type="button" class="admin-product-variant-add" onclick="addAdminProductVariant()">+ Agregar bolita de color</button>
-            <p class="finance-note">Elige o escribe los tonos y asocia una foto por fila. Repite el color en otra fila para añadir más fotos sin duplicar su bolita. Usa el selector visual como respaldo para tonos personalizados. Las variantes bicolor se muestran mitad y mitad; las que tengan stock 0 se ocultan.</p>
+            <p class="finance-note">Cada fila representa una variante o modelo. La foto es opcional y puede quitarse sin eliminar su bolita ni su stock.</p>
           </div>
 
           <div class="admin-form-group">
-            <label for="prod-variant-stock">Stock por variante (opcional)</label>
-            <textarea id="prod-variant-stock" class="form-input" rows="2" placeholder="Dorado:2, Dorado / Plateado:1"></textarea>
-            <p class="finance-note">Escribe cada color y sus unidades disponibles. Una variante con 0 quedará oculta en el catálogo público.</p>
+            <div id="admin-variant-stock-summary" aria-live="polite">Total automático: 0 unidades</div>
+            <textarea id="prod-variant-stock" class="form-input" rows="2" hidden></textarea>
+            <p class="finance-note">El total del producto se calcula automáticamente con las cantidades de las filas.</p>
           </div>
 
           <div class="admin-form-group">
@@ -5325,7 +5377,13 @@
           quantity: item.qty,
           color: item.color,
           variant_name: item.variant_name,
-          image_url: item.image_url
+          image_url: item.image_url,
+          selected_image: item.selected_image || item.image_url,
+          image_index: Number.isInteger(item.image_index) ? item.image_index : null,
+          model_label: item.model_label || getImageModelName(
+            products.find(product => product.id === item.id),
+            Number.isInteger(item.image_index) ? item.image_index : 0
+          )
         });
       });
       return Array.from(groupedItems.values());
@@ -6705,9 +6763,11 @@
     function addItemToCart(prod, color, qty, imageIndex = 0) {
       const image = getProductImages(prod)[imageIndex] || "";
       const variantName = getImageVariantName(prod, color, imageIndex);
+      const modelLabel = getImageModelName(prod, imageIndex);
       const existing = cart.find(item =>
         item.id === prod.id && item.color === color &&
-        item.variant_name === variantName && item.image_url === image
+        item.variant_name === variantName && item.image_url === image &&
+        item.image_index === imageIndex
       );
       if (existing) {
         existing.qty += qty;
@@ -6720,7 +6780,10 @@
           variant_name: variantName,
           qty: qty,
           image_url: image,
-          image: image
+          image: image,
+          selected_image: image,
+          image_index: imageIndex,
+          model_label: modelLabel
         });
       }
       orderConfirmed = false;
@@ -6941,6 +7004,29 @@
           status.textContent = product
             ? `No hay suficientes unidades de ${product.name}. Disponibles: ${availableUnits}. Vuelve a la bolsa para ajustar la cantidad.`
             : "Uno de los productos ya no está disponible en el inventario. Vuelve a la bolsa y actualiza tu pedido.";
+          status.hidden = false;
+          return;
+        }
+      }
+
+      for (const item of cart) {
+        const product = products.find(candidate => candidate.id === item.id);
+        if (!product) continue;
+        let availableForItem = getPublicVariantAvailableUnits(product, item.color);
+        if (product.imageStocks && typeof product.imageStocks === "object") {
+          const exact = Object.entries(product.imageStocks).find(([source]) =>
+            source.trim() === String(item.selected_image || item.image_url || "").trim()
+          );
+          if (exact) availableForItem = Math.max(0, Number(exact[1]) || 0);
+        } else if (product.modelStocks && typeof product.modelStocks === "object") {
+          const exact = Object.entries(product.modelStocks).find(([label]) =>
+            normalizeColorName(label) === normalizeColorName(item.model_label)
+          );
+          if (exact) availableForItem = Math.max(0, Number(exact[1]) || 0);
+        }
+        if (item.qty > availableForItem) {
+          const status = document.getElementById("order-confirmation-status");
+          status.textContent = `No hay suficientes unidades del modelo ${item.model_label || item.variant_name}. Disponibles: ${availableForItem}. Ajusta la cantidad en la bolsa.`;
           status.hidden = false;
           return;
         }
@@ -8529,6 +8615,17 @@
 
     function getPublicVariantAvailableUnits(product, color) {
       if (!product || getProductAvailableUnits(product) <= 0) return 0;
+      const imageStocks = product.imageStocks && typeof product.imageStocks === "object"
+        ? product.imageStocks
+        : null;
+      if (imageStocks && color) {
+        const matchingUnits = getProductImages(product).reduce((sum, image) => {
+          if (normalizeColorName(getImageColor(product, image)) !== normalizeColorName(color)) return sum;
+          const quantity = Object.entries(imageStocks).find(([source]) => source.trim() === image.trim());
+          return sum + (quantity ? Math.max(0, Number(quantity[1]) || 0) : 0);
+        }, 0);
+        if (Object.keys(imageStocks).length) return matchingUnits;
+      }
       const stockMap = getPublicVariantStockMap(product);
       if (!stockMap.size) return getProductAvailableUnits(product);
       if (!color) return Array.from(stockMap.values()).reduce((sum, quantity) => sum + quantity, 0);
@@ -8573,6 +8670,18 @@
         const imageColor = getImageColor(product, image);
         const imageIndex = getProductImageIndex(product, image);
         const modelName = getImageModelName(product, imageIndex);
+        if (product.imageStocks && typeof product.imageStocks === "object") {
+          const exactStock = Object.entries(product.imageStocks).find(([source]) =>
+            source.trim() === image.trim()
+          );
+          if (exactStock && (Number(exactStock[1]) || 0) <= 0) return false;
+        }
+        if (product.modelStocks && typeof product.modelStocks === "object") {
+          const modelStock = Object.entries(product.modelStocks).find(([label]) =>
+            normalizeColorName(label) === normalizeColorName(modelName)
+          );
+          if (modelStock && (Number(modelStock[1]) || 0) <= 0) return false;
+        }
         const modelStockKey = Array.from(stockMap.keys()).find(stockName =>
           stockName === normalizeColorName(modelName) ||
           normalizeBaseColorName(stockName) === normalizeBaseColorName(modelName)
@@ -8951,6 +9060,14 @@
           <span class="admin-product-variant-swatch" aria-hidden="true"></span>
         </div>
         <select class="admin-product-variant-image" aria-label="Foto de la variante"></select>
+        <div class="admin-product-variant-stock">
+          <label>Cantidad disponible</label>
+          <span class="admin-stock-stepper">
+            <button type="button" class="admin-stock-minus" aria-label="Restar unidad">−</button>
+            <input type="number" class="admin-product-variant-quantity" min="0" step="1" value="${escapeHtml(String(variant.quantity === undefined ? 1 : Math.max(0, Number(variant.quantity) || 0)))}" aria-label="Cantidad disponible" />
+            <button type="button" class="admin-stock-plus" aria-label="Sumar unidad">+</button>
+          </span>
+        </div>
         <button type="button" class="admin-product-variant-remove">Quitar</button>`;
       const modeSelect = row.querySelector(".admin-product-variant-mode");
       const color1Input = row.querySelector(".admin-product-variant-color1");
@@ -8986,27 +9103,43 @@
       color1Input.addEventListener("input", () => {
         updatePickerDefault(color1Input, color1Picker);
         updateSwatch();
+        updateAdminVariantStockSummary();
       });
       color2Input.addEventListener("input", () => {
         updatePickerDefault(color2Input, color2Picker);
         updateSwatch();
+        updateAdminVariantStockSummary();
       });
-      modeSelect.addEventListener("change", updateSwatch);
+      modeSelect.addEventListener("change", () => {
+        updateSwatch();
+        updateAdminVariantStockSummary();
+      });
       modeSelect.value = isBicolor ? "bicolor" : "solid";
       updateSwatch();
+      const quantityInput = row.querySelector(".admin-product-variant-quantity");
+      const clampQuantity = () => {
+        const quantity = Number(quantityInput.value);
+        quantityInput.value = String(Number.isInteger(quantity) && quantity >= 0 ? quantity : 0);
+        updateAdminVariantStockSummary();
+      };
+      quantityInput.addEventListener("input", updateAdminVariantStockSummary);
+      quantityInput.addEventListener("change", clampQuantity);
+      row.querySelector(".admin-stock-minus").addEventListener("click", () => {
+        quantityInput.value = String(Math.max(0, (Number(quantityInput.value) || 0) - 1));
+        updateAdminVariantStockSummary();
+      });
+      row.querySelector(".admin-stock-plus").addEventListener("click", () => {
+        quantityInput.value = String(Math.max(0, (Number(quantityInput.value) || 0) + 1));
+        updateAdminVariantStockSummary();
+      });
       row.querySelector(".admin-product-variant-remove").addEventListener("click", () => {
-        const selectedImage = row.querySelector(".admin-product-variant-image").value;
         row.remove();
-        if (selectedImage && !Array.from(
-          document.querySelectorAll("#prod-variants .admin-product-variant-image")
-        ).some(select => select.value === selectedImage)) {
-          const imageIndex = getProductImageUrlLines().indexOf(selectedImage);
-          if (imageIndex >= 0) removeProductImagePreview("url", imageIndex);
-        }
+        updateAdminVariantStockSummary();
       });
       container.appendChild(row);
       refreshAdminProductVariantImages();
       row.querySelector(".admin-product-variant-image").value = variant.image || "";
+      updateAdminVariantStockSummary();
     }
 
     function addAdminProductVariant() {
@@ -9025,7 +9158,7 @@
           Boolean(selectedPendingIndex &&
             Number(selectedPendingIndex[1]) < pendingProductImageFiles.length);
         if (selectedImage && !isSelectedImageValid) {
-          select.closest(".admin-product-variant").remove();
+          select.value = "";
           return;
         }
         select.innerHTML = `<option value="">Sin foto asignada</option>` +
@@ -9051,6 +9184,7 @@
             color1,
             color2,
             isBicolor,
+            quantity: Math.max(0, Number(row.querySelector(".admin-product-variant-quantity").value) || 0),
             swatchColors: [
               color1Picker.dataset.custom === "true" ? color1Picker.value : "",
               color2Picker.dataset.custom === "true" ? color2Picker.value : ""
@@ -9059,6 +9193,43 @@
           };
         })
         .filter(variant => variant.color || variant.isBicolor);
+    }
+
+    function updateAdminVariantStockSummary() {
+      const variants = getAdminProductVariants();
+      const stockInput = document.getElementById("prod-stock");
+      const summary = document.getElementById("admin-variant-stock-summary");
+      if (!stockInput || !summary) return;
+
+      if (!variants.length) {
+        stockInput.readOnly = false;
+        summary.textContent = "Sin variantes por color. Usa el campo de unidades disponibles.";
+        return;
+      }
+
+      const totals = new Map();
+      variants.forEach(variant => {
+        const name = variant.color || "Sin nombre";
+        const key = normalizeColorName(name);
+        totals.set(key, {
+          name,
+          quantity: (totals.get(key)?.quantity || 0) + variant.quantity
+        });
+      });
+      const total = Array.from(totals.values()).reduce((sum, entry) => sum + entry.quantity, 0);
+      const breakdown = Array.from(totals.values())
+        .map(entry => `${entry.name}: ${entry.quantity}`)
+        .join(" · ");
+      stockInput.value = String(total);
+      stockInput.readOnly = true;
+      summary.textContent = `Total automático: ${total} ${total === 1 ? "unidad" : "unidades"}${breakdown ? ` — ${breakdown}` : ""}`;
+
+      const stockTextarea = document.getElementById("prod-variant-stock");
+      if (stockTextarea) {
+        stockTextarea.value = Array.from(totals.values())
+          .map(entry => `${entry.name}:${entry.quantity}`)
+          .join(", ");
+      }
     }
 
     function setProductImageUploadStatus(message, visible) {
@@ -9128,7 +9299,7 @@
         document.getElementById("prod-images").value = images.join("\n");
         document.querySelectorAll("#prod-variants .admin-product-variant-image").forEach(select => {
           if (select.value === removedUrl) {
-            select.closest(".admin-product-variant").remove();
+            select.value = "";
           }
         });
       } else {
@@ -9137,7 +9308,7 @@
           if (!selectedPendingIndex) return;
           const selectedIndex = Number(selectedPendingIndex[1]);
           if (selectedIndex === index) {
-            select.closest(".admin-product-variant").remove();
+            select.value = "";
           } else if (selectedIndex > index) {
             select.value = `pending-file-${selectedIndex - 1}`;
           }
@@ -9295,10 +9466,11 @@
       const name = document.getElementById("prod-name").value.trim();
       const category = document.getElementById("prod-category").value;
       const price = parseCOPInput(document.getElementById("prod-price").value);
-      const stockInput = document.getElementById("prod-stock").value.trim();
-      const stock = Number(stockInput);
       const material = document.getElementById("prod-material").value.trim();
       let variants = getAdminProductVariants();
+      updateAdminVariantStockSummary();
+      const stockInput = document.getElementById("prod-stock").value.trim();
+      const stock = Number(stockInput);
       const colors = Array.from(new Map(variants.map(variant => [
         normalizeColorName(variant.color),
         variant.color
@@ -9309,8 +9481,11 @@
         alert("Completa los dos colores de cada variante bicolor.");
         return;
       }
-      const variantStockValue = document.getElementById("prod-variant-stock").value.trim();
-      const parsedVariantStocks = parseAdminVariantStock(variantStockValue);
+      const variantStocks = {};
+      variants.forEach(variant => {
+        if (!variant.color) return;
+        variantStocks[variant.color] = (variantStocks[variant.color] || 0) + variant.quantity;
+      });
       const description = document.getElementById("prod-desc").value.trim();
       let images = getProductImageUrlLines();
       const imageCount = images.length + pendingProductImageFiles.length;
@@ -9332,14 +9507,6 @@
         alert("Completa nombre, precio entero en pesos, unidades e imagen; para piezas nuevas también indica compra y ganancia. Si agregas etiquetas, usa una por foto.");
         return;
       }
-
-      const variantStocks = Object.fromEntries(
-        Object.entries(parsedVariantStocks).filter(([color]) =>
-          colors.some(existingColor =>
-            normalizeColorName(existingColor) === normalizeColorName(color)
-          )
-        )
-      );
 
       const existingProduct = id ? products.find(product => product.id === id) : null;
       if (existingProduct && category !== existingProduct.category &&
@@ -9419,6 +9586,17 @@
         if (variant.swatchColors[0]) colorSwatchColors[variant.color1] = variant.swatchColors[0];
         if (variant.swatchColors[1]) colorSwatchColors[variant.color2] = variant.swatchColors[1];
       });
+      const imageStocks = Object.create(null);
+      const modelStocks = Object.create(null);
+      variants.forEach(variant => {
+        if (!variant.image || !images.includes(variant.image)) return;
+        imageStocks[variant.image] = (imageStocks[variant.image] || 0) + variant.quantity;
+        const imageIndex = getProductImageIndex({ ...existingProduct, id: productId, images }, variant.image);
+        const modelLabel = imageIndex >= 0 ? String(modelLabels[imageIndex] || "").trim() : "";
+        if (modelLabel) {
+          modelStocks[modelLabel] = (modelStocks[modelLabel] || 0) + variant.quantity;
+        }
+      });
       const productObj = {
         ...(existingProduct || {}),
         id: productId,
@@ -9432,7 +9610,9 @@
         images,
         colorImages,
         colorSwatchColors,
-        variantStocks
+        variantStocks,
+        imageStocks,
+        modelStocks
       };
       if (modelLabels.length) productObj.modelLabels = modelLabels;
       else delete productObj.modelLabels;
@@ -9560,6 +9740,7 @@
       document.getElementById("prod-price").value = formatCOPNumber(p.price);
       document.getElementById("prod-stock").value = getProductAvailableUnits(p);
       document.getElementById("prod-stock").disabled = false;
+      document.getElementById("prod-stock").readOnly = false;
       document.getElementById("prod-material").value = p.material || "";
       const productColors = getProductVariantColors(p);
       const variantStocks = getPublicVariantStockMap(p);
@@ -9584,18 +9765,32 @@
         const colorParts = String(color).split(/\s+\/\s+/);
         const swatchColors = colorParts.map(part => getColorSwatchOverride(p, part));
         return colorImages.length
-          ? colorImages.map(image => ({ color, image, swatchColors }))
-          : [{ color, image: "", swatchColors }];
+          ? colorImages.map(image => {
+              const imageIndex = getProductImageIndex(p, image);
+              const exactImageEntry = p.imageStocks && typeof p.imageStocks === "object"
+                ? Object.entries(p.imageStocks).find(([source]) => source.trim() === image.trim())
+                : null;
+              const modelName = getImageModelName(p, imageIndex);
+              const modelEntry = p.modelStocks && typeof p.modelStocks === "object"
+                ? Object.entries(p.modelStocks).find(([label]) =>
+                    normalizeColorName(label) === normalizeColorName(modelName)
+                  )
+                : null;
+              const colorEntry = Array.from(variantStocks.entries()).find(([name]) =>
+                normalizeColorName(name) === normalizeColorName(color)
+              );
+              const quantity = exactImageEntry ? Number(exactImageEntry[1]) || 0
+                : modelEntry ? Number(modelEntry[1]) || 0
+                  : colorEntry ? colorEntry[1] : 0;
+              return { color, image, swatchColors, quantity };
+            })
+          : [{ color, image: "", swatchColors, quantity: 0 }];
       });
       renderAdminProductVariants(variantRows);
       document.getElementById("prod-image-models").value = imageSources.map((_, index) =>
-        getProductImageVariantName(
-          p,
-          index,
-          getImageColor(p, imageSources[index]) ||
-            (Array.isArray(p.colors) ? p.colors[0] : "") ||
-            "Dorado"
-        )
+        Array.isArray(p.modelLabels) && p.modelLabels[index]
+          ? p.modelLabels[index]
+          : getImageModelName(p, index)
       ).join("\n");
       discardPendingProductImageUploads();
       pendingProductImageFiles = [];
@@ -9765,24 +9960,62 @@
       const nextProducts = products.map(product => {
         const item = order.product_quantities.find(line => String(line.product_id) === String(product.id));
         if (!item) return product;
-
         const stockMap = getPublicVariantStockMap(product);
-        if (!stockMap.size) return product;
         let productChanged = false;
+        const imageStocks = product.imageStocks && typeof product.imageStocks === "object"
+          ? { ...product.imageStocks }
+          : null;
+        const modelStocks = product.modelStocks && typeof product.modelStocks === "object"
+          ? { ...product.modelStocks }
+          : null;
 
         const soldVariants = Array.isArray(item.variants) && item.variants.length
           ? item.variants
           : [item];
 
         soldVariants.forEach(soldVariant => {
+          const soldQuantity = Number(soldVariant.quantity) || Number(item.quantity) || 0;
+          const selectedImage = soldVariant.selected_image || soldVariant.image_url || "";
+          if (imageStocks && selectedImage) {
+            const exactImageKey = Object.keys(imageStocks).find(source =>
+              source.trim() === selectedImage.trim()
+            );
+            if (exactImageKey) {
+              const nextQuantity = Math.max(0, (Number(imageStocks[exactImageKey]) || 0) - soldQuantity);
+              if (nextQuantity !== Number(imageStocks[exactImageKey])) {
+                imageStocks[exactImageKey] = nextQuantity;
+                changed = true;
+                productChanged = true;
+              }
+            }
+          }
+          const modelLabel = soldVariant.model_label ||
+            soldVariant.variant_name ||
+            soldVariant.color ||
+            "";
+          if (modelStocks && modelLabel) {
+            const exactModelKey = Object.keys(modelStocks).find(label =>
+              normalizeColorName(label) === normalizeColorName(modelLabel) ||
+              normalizeBaseColorName(label) === normalizeBaseColorName(modelLabel)
+            );
+            if (exactModelKey) {
+              const nextQuantity = Math.max(0, (Number(modelStocks[exactModelKey]) || 0) - soldQuantity);
+              if (nextQuantity !== Number(modelStocks[exactModelKey])) {
+                modelStocks[exactModelKey] = nextQuantity;
+                changed = true;
+                productChanged = true;
+              }
+            }
+          }
+
           const candidates = [
             soldVariant.variant_name,
             soldVariant.color,
             soldVariant.variantName,
             soldVariant.variant
           ];
-          if (soldVariant.image_url) {
-            const imageIndex = getProductImageIndex(product, soldVariant.image_url);
+          if (selectedImage) {
+            const imageIndex = getProductImageIndex(product, selectedImage);
             candidates.push(getImageModelName(product, imageIndex));
           }
           const validCandidates = candidates.filter(Boolean);
@@ -9816,7 +10049,23 @@
           ) || stockKey;
           variantStocks[originalName] = quantity;
         });
-        return { ...product, variantStocks };
+        const updatedProduct = {
+          ...product,
+          ...(stockMap.size ? { variantStocks } : {}),
+          ...(imageStocks ? { imageStocks } : {}),
+          ...(modelStocks ? { modelStocks } : {})
+        };
+        const soldTotal = soldVariants.reduce((sum, soldVariant) =>
+          sum + (Number(soldVariant.quantity) || 0), 0);
+        const nextStock = Math.max(0, getProductAvailableUnits(product) - soldTotal);
+        updatedProduct.stock = nextStock;
+        if (Object.prototype.hasOwnProperty.call(product, "availableQuantity")) {
+          updatedProduct.availableQuantity = nextStock;
+        }
+        if (Object.prototype.hasOwnProperty.call(product, "units")) {
+          updatedProduct.units = nextStock;
+        }
+        return updatedProduct;
       });
 
       if (!changed) return;
