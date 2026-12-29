@@ -3170,6 +3170,17 @@
 
         <div class="admin-card">
           <h3>Catálogo Actual</h3>
+          <div class="admin-inline-controls" style="margin-bottom:0.8rem;">
+            <input type="search" id="admin-inventory-search" class="form-input"
+              placeholder="Buscar por nombre, categoría, variante o etiqueta"
+              aria-label="Buscar en el inventario del panel administrador"
+              oninput="updateAdminInventorySearch(this.value)" />
+            <select id="admin-inventory-category" class="form-input"
+              aria-label="Filtrar inventario por categoría"
+              onchange="updateAdminInventoryCategory(this.value)">
+              <option value="Todas">Todas las categorías</option>
+            </select>
+          </div>
           <div class="admin-table-wrap">
             <table>
               <thead>
@@ -3964,6 +3975,8 @@
     let orders = loadOrders();
     let productCategories = loadProductCategories();
     let activeCategory = "Todos";
+    let adminInventorySearch = "";
+    let adminInventoryCategory = "Todas";
     let selectedCardColors = {};
     let selectedCardImageIndices = {};
     let cart = [];
@@ -8558,6 +8571,13 @@
       const availableColors = getPublicVariantColors(product);
       return allImages.filter(image => {
         const imageColor = getImageColor(product, image);
+        const imageIndex = getProductImageIndex(product, image);
+        const modelName = getImageModelName(product, imageIndex);
+        const modelStockKey = Array.from(stockMap.keys()).find(stockName =>
+          stockName === normalizeColorName(modelName) ||
+          normalizeBaseColorName(stockName) === normalizeBaseColorName(modelName)
+        );
+        if (modelStockKey && (stockMap.get(modelStockKey) || 0) <= 0) return false;
         if (!imageColor) return true;
         return !stockMap.size || availableColors.some(color =>
           normalizeColorName(color) === normalizeColorName(imageColor)
@@ -8714,7 +8734,45 @@
 
     function renderAdminProducts() {
       const tbody = document.getElementById("admin-products-tbody");
-      tbody.innerHTML = products.map(p => `
+      const categorySelect = document.getElementById("admin-inventory-category");
+      if (categorySelect) {
+        const selected = adminInventoryCategory;
+        categorySelect.innerHTML = `<option value="Todas">Todas las categorías</option>` +
+          getProductCategoryNames().map(category =>
+            `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`
+          ).join("");
+        if (selected === "Todas" || getProductCategoryNames().includes(selected)) {
+          categorySelect.value = selected;
+        } else {
+          adminInventoryCategory = "Todas";
+          categorySelect.value = "Todas";
+        }
+      }
+
+      const searchTerm = normalizeColorName(adminInventorySearch);
+      const visibleProducts = products
+        .filter(product => {
+          if (adminInventoryCategory !== "Todas" &&
+              normalizeColorName(product.category) !== normalizeColorName(adminInventoryCategory)) {
+            return false;
+          }
+          if (!searchTerm) return true;
+          const searchable = [
+            product.name,
+            product.category,
+            ...(Array.isArray(product.colors) ? product.colors : []),
+            ...(Array.isArray(product.modelLabels) ? product.modelLabels : [])
+          ].join(" ");
+          return normalizeColorName(searchable).includes(searchTerm);
+        })
+        .slice()
+        .sort((a, b) => normalizeColorName(a.name).localeCompare(normalizeColorName(b.name), "es", {
+          sensitivity: "base",
+          numeric: true
+        }));
+
+      tbody.innerHTML = visibleProducts.length
+        ? visibleProducts.map(p => `
         <tr>
           <td><strong>${escapeHtml(p.name)}</strong></td>
           <td>${escapeHtml(p.category)}</td>
@@ -8728,7 +8786,8 @@
             </div>
           </td>
         </tr>
-      `).join("");
+      `).join("")
+        : `<tr><td colspan="6" style="color:var(--text-muted);">No hay productos que coincidan con la búsqueda.</td></tr>`;
       tbody.querySelectorAll(".admin-stock-input").forEach(input => {
         input.addEventListener("change", () =>
           updateAdminProductStock(input.dataset.productId, input.value)
@@ -8741,6 +8800,16 @@
         button.addEventListener("click", () => deleteProductInAdmin(button.dataset.deleteProductId));
       });
       renderAdminSalesSummary();
+    }
+
+    function updateAdminInventorySearch(value) {
+      adminInventorySearch = String(value || "");
+      renderAdminProducts();
+    }
+
+    function updateAdminInventoryCategory(value) {
+      adminInventoryCategory = String(value || "Todas");
+      renderAdminProducts();
     }
 
     async function updateAdminProductStock(productId, value) {
@@ -9687,6 +9756,83 @@
       return lines;
     }
 
+    async function reconcileSoldVariantStockLocally(order) {
+      if (!order || !Array.isArray(order.product_quantities) || !order.product_quantities.length) {
+        return;
+      }
+
+      let changed = false;
+      const nextProducts = products.map(product => {
+        const item = order.product_quantities.find(line => String(line.product_id) === String(product.id));
+        if (!item) return product;
+
+        const stockMap = getPublicVariantStockMap(product);
+        if (!stockMap.size) return product;
+        let productChanged = false;
+
+        const soldVariants = Array.isArray(item.variants) && item.variants.length
+          ? item.variants
+          : [item];
+
+        soldVariants.forEach(soldVariant => {
+          const candidates = [
+            soldVariant.variant_name,
+            soldVariant.color,
+            soldVariant.variantName,
+            soldVariant.variant
+          ];
+          if (soldVariant.image_url) {
+            const imageIndex = getProductImageIndex(product, soldVariant.image_url);
+            candidates.push(getImageModelName(product, imageIndex));
+          }
+          const validCandidates = candidates.filter(Boolean);
+
+          let matchedKey = "";
+          for (const candidate of validCandidates) {
+            matchedKey = Array.from(stockMap.keys()).find(stockKey =>
+              stockKey === normalizeColorName(candidate) ||
+              normalizeBaseColorName(stockKey) === normalizeBaseColorName(candidate)
+            ) || "";
+            if (matchedKey) break;
+          }
+
+          if (!matchedKey) return;
+          const quantity = Math.max(0, (stockMap.get(matchedKey) || 0) -
+            (Number(soldVariant.quantity) || Number(item.quantity) || 0));
+          if (stockMap.get(matchedKey) !== quantity) {
+            changed = true;
+            productChanged = true;
+          }
+          stockMap.set(matchedKey, quantity);
+        });
+
+        if (!productChanged) return product;
+        const variantStocks = {};
+        stockMap.forEach((quantity, stockKey) => {
+          const originalName = (product.colors || []).find(color =>
+            normalizeColorName(color) === stockKey
+          ) || Object.keys(product.variantStocks || {}).find(name =>
+            normalizeColorName(name) === stockKey
+          ) || stockKey;
+          variantStocks[originalName] = quantity;
+        });
+        return { ...product, variantStocks };
+      });
+
+      if (!changed) return;
+      try {
+        localStorage.setItem(STORAGE_PRODUCTS_KEY, JSON.stringify(nextProducts));
+      } catch (error) {
+        console.error("No se pudo guardar localmente el stock de variantes vendido.", error);
+      }
+      products = nextProducts;
+      for (const product of nextProducts) {
+        if (!order.product_quantities.some(line => String(line.product_id) === String(product.id))) continue;
+        await saveProductCatalogChange(product);
+      }
+      refreshProductAvailabilityViews();
+    }
+
     function isSupabaseTransportFailure(error) {
       return !navigator.onLine || Boolean(error && !error.code && !error.status);
     }
@@ -9840,6 +9986,9 @@
             localStorage.setItem(STORAGE_ORDERS_KEY, JSON.stringify(orders));
           } catch (error) {
             console.error("El estado se actualizó en Supabase, pero no se pudo guardar el respaldo local.", error);
+          }
+          if (status === "Confirmado") {
+            await reconcileSoldVariantStockLocally(updatedOrder);
           }
           try {
             await syncProductStockFromSupabase(false);
